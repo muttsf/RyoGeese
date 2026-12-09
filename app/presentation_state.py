@@ -2,6 +2,30 @@
 import json,threading,uuid
 from pipeline_types import Work,Outcome,View
 
+def _single_bolt_hint(skill, details, mode):
+    """Warn before the recommended builder fills the bar in these two situations."""
+    if (details.get('template') != 'warlock.demonology.diabolist.single'
+            or details.get('inputEvidence') != 'WGC_CURRENT_SOURCE_TRIAL_ONLY'):
+        return False
+    if skill == 'infernal_bolt':
+        required = {'C2.current': 2, 'C2.maximum': 5}
+    elif skill == 'shadow_bolt' and mode == 'auto':
+        required = {'A2.own_cd': 'OK', 'C2.current': 4, 'C2.maximum': 5}
+    else:
+        return False
+    projection = details.get('readerSourceProjection')
+    facts = projection.get('raw_facts') if isinstance(projection, dict) else None
+    if not isinstance(facts, list):
+        return False
+    seen = set()
+    for row in facts:
+        name = row.get('name') if isinstance(row, dict) else None
+        if isinstance(name, str) and name in required:
+            if name in seen or row.get('status') != 'known' or row.get('value') != required[name]:
+                return False
+            seen.add(name)
+    return seen == required.keys()
+
 class BurstControl:
     def __init__(self):self.lock=threading.Lock();self.value=('auto',0)
     def set(self,mode,version):
@@ -16,6 +40,7 @@ class PresentationState:
         self.profile=None;self.profile_version=0;self.control_version=0
         self.mode='auto';self.applied_mode=None;self.fence=0;self.job=0
         self.controls=BurstControl()
+        self.single_bolt_hint=False
         self.result=None;self.active_work=None;self.terminal=True;self.reason='NOT_STARTED'
 
     def _owner(self):
@@ -24,10 +49,14 @@ class PresentationState:
     def start(self,clock):
         self._owner();self.session=uuid.uuid4().hex;self.clock=clock
         self.terminal=False;self.result=None;self.reason='WAITING_DECISION'
+        self.single_bolt_hint=False
         return self.session
 
-    def set_profile(self,identity):
-        self._owner();self.profile=identity;self.profile_version+=1
+    def set_profile(self,identity,*,version=None):
+        if version is not None and (type(version) is not int or version<1):
+            raise ValueError('POSITIVE_PROFILE_VERSION_REQUIRED')
+        self._owner();self.profile=identity
+        self.profile_version=self.profile_version+1 if version is None else version
         self.invalidate('PROFILE_CHANGED')
 
     def request_mode(self,mode):
@@ -35,6 +64,7 @@ class PresentationState:
         if mode not in ('auto','hold'):raise ValueError('INVALID_BURST_MODE')
         if self.terminal or mode==self.mode:return False
         self.mode=mode;self.control_version+=1
+        self.single_bolt_hint=False
         self.controls.set(mode,self.control_version)
         return True
 
@@ -52,17 +82,34 @@ class PresentationState:
         return work
 
     def accept(self,outcome):
+        """Return whether display state was replaced, not whether FIFO consumed it.
+
+        DisplayDriver.take() has already removed this item before calling us.
+        False for retain therefore cannot requeue, drop or stall a later item.
+        """
         self._owner()
         if self.terminal:return False
         if not isinstance(outcome,Outcome):raise TypeError('DECISION_MESSAGE_REQUIRED')
         if outcome.skill is not None and outcome.skill not in self.skills:raise ValueError('UNKNOWN_SKILL')
+        # The new Demonology evaluator explicitly reports a completed unknown
+        # decision. Consume it without replacing the last displayed suggestion.
+        # Existing outcomes without this opt-in keep their original behavior.
+        details=json.loads(outcome.details_json)
+        self.single_bolt_hint=False
+        if details.get('recommendationDisposition')=='retain':
+            if outcome.skill is not None:raise ValueError('RETAIN_RESULT_HAS_SKILL')
+            self.note_waiting(outcome.reason)
+            return False
         # Delivery order belongs to the FIFO; this consumer has no age/job ranking.
         self.result=outcome;self.applied_mode=outcome.applied_mode;self.reason=outcome.reason
+        if self.mode==outcome.applied_mode:
+            self.single_bolt_hint=_single_bolt_hint(outcome.skill,details,self.mode)
         return True
 
     def invalidate(self,reason):
         """Explicit relocation/configuration boundary, never normal frame arrival."""
         self._owner();self.fence+=1;self.result=None;self.active_work=None;self.reason=reason
+        self.single_bolt_hint=False
 
     def stop(self,reason='STOP'):
         self.invalidate(reason);self.terminal=True
@@ -71,4 +118,5 @@ class PresentationState:
         self._owner();result=self.result;skill=result.skill if result is not None else None
         return View(skill,self.skills[skill] if skill else None,
             (self.keymap.get(skill) or '鼠标点击') if skill else None,self.reason,self.mode,self.applied_mode,
-            self.applied_mode!=self.mode,self.terminal,result.details_json if result else None)
+            self.applied_mode!=self.mode,self.terminal,result.details_json if result else None,
+            self.single_bolt_hint)

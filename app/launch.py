@@ -70,6 +70,22 @@ def run_app(build_app):
 def main():
     def build(root):
         from desktop_app import DesktopApp
+        from app_support import ROOT
+        from reader_profile import SOURCE_TRIAL_VERSION,source_trial_preset_from_metadata
+        import json
+        metadata=json.loads((ROOT/'runtime_metadata.json').read_text('utf-8'))
+        source_trial_preset_from_metadata(metadata)
+        marker=metadata.get('sourceTrialVersion')
+        rotation=metadata.get('rotationPolicyVersion')
+        if 'rotationPolicyVersion' in metadata:
+            from rotation_policy import POLICY_VERSION
+            if type(rotation) is not str or rotation!=POLICY_VERSION or marker is None:
+                raise ValueError('UNKNOWN_ROTATION_POLICY_VERSION')
+        if marker is not None:
+            if type(marker) is not str or marker!=SOURCE_TRIAL_VERSION:
+                raise ValueError('UNKNOWN_SOURCE_TRIAL_VERSION')
+            options=dict(rotation_policy_version=rotation) if rotation is not None else {}
+            return DesktopApp(root,source_trial=True,**options)
         return DesktopApp(root)
     run_app(build)
 

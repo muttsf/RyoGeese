@@ -3,10 +3,15 @@
 nativeFrameTicks is SystemRelativeTime.Ticks (100ns), not raw QPC ticks.
 This is compositor-frame age, never the age of a game state update.
 """
-from app_support import IMPORTER
 import display_fields as fields
 
-def map_facts(packet):
+def map_facts(packet,template_id=None):
+    if template_id is not None:
+        from demonology.model import TEMPLATE
+        if template_id==TEMPLATE:
+            from demonology.fields import wire_packet
+            return wire_packet(packet)
+        if template_id!='priest.shadow.voidweaver.single':raise ValueError('UNSUPPORTED_INPUT_TEMPLATE')
     facts=packet.get('facts')
     if type(facts) is not list or len(facts)!=25:raise ValueError('INCOMPLETE_25_FIELDS')
     by={f.get('name'):f for f in facts if type(f) is dict}

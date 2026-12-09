@@ -1,0 +1,63 @@
+{
+  "schema": "fixed-gcd-max-context-source/1",
+  "source_commit": "d91a57073f82f023076e6e3737389bb86193a0f9",
+  "build": "12.1.5.70448",
+  "level": 90,
+  "player_defaults": {
+    "base_gcd_ms": 1500,
+    "min_gcd_ms": 750
+  },
+  "derivation": "spell_base_t copies player.min_gcd; action_t::init applies min(action.min_gcd, trigger_gcd); gcd.max uses player.base_gcd and that action minimum, zero->750ms fallback.",
+  "contexts": {
+    "priest.shadow.voidweaver.single": {
+      "shadow_word_madness": {
+        "spell_id": 335467,
+        "trigger_gcd_ms": 1500,
+        "dbc_line": 15559
+      },
+      "tentacle_slam": {
+        "spell_id": 1227280,
+        "trigger_gcd_ms": 1500,
+        "dbc_line": 27551
+      },
+      "mind_blast": {
+        "spell_id": 8092,
+        "trigger_gcd_ms": 1500,
+        "dbc_line": 266
+      }
+    },
+    "warlock.demonology.diabolist.single": {
+      "call_dreadstalkers": {
+        "spell_id": 104316,
+        "trigger_gcd_ms": 1500,
+        "dbc_line": 3403
+      }
+    }
+  },
+  "source_refs": {
+    "player_defaults": "engine/player/player.cpp:1008-1009",
+    "spell_min_inheritance": "engine/action/spell.cpp:31",
+    "trigger_from_dbc": "engine/action/action.cpp:645",
+    "minimum_clamp": "engine/action/action.cpp:2905",
+    "expression": "engine/action/action.cpp:3763-3795",
+    "dbc_millisecond_field": "engine/dbc/spell_data.hpp:461,558-559"
+  },
+  "source_hashes": {
+    "engine/player/player.cpp": "e8454e57ae1681d5c7d5cfcffa3dddec7281d509b3b83bc19b563484389f5792",
+    "engine/action/action.cpp": "93bede2c680621959fefd758bf3bdb663d257e613e387a44ddd495b5bb9addc8",
+    "engine/action/spell.cpp": "759c7900b39d7d74b0523ea8bdb1f462a52a030080131c5fe3c4053626c7d366",
+    "engine/dbc/spell_data.hpp": "4d7324b81c337a0499ce441899ed9f717a6d0663d3ad22e7fff2ddcc96f6111a",
+    "engine/dbc/generated/sc_spell_data.inc": "007cd44ba0e73543cc19c1d5b8397797646e558c35a1f42a1a685915a6d11592",
+    "engine/class_modules/priest/sc_priest.cpp": "307e3487ff03422d929a066eb6da93ee5174777af57d94775165f1013089155f",
+    "engine/class_modules/priest/sc_priest.hpp": "169c972ad114aa215403ef4e4d302347098c4a52c7cdc759a24bb4aab2ed54f9",
+    "engine/class_modules/priest/sc_priest_shadow.cpp": "8180ae20e1acf3da3e8f5f03fe26c7bd0761ef4a5167ef9da649d4b047f9d663",
+    "engine/class_modules/warlock/sc_warlock_actions.cpp": "555ab9d38e5481c77bc79b2e46f86e8fc6a38f8523d4f57e8953f90afc2fa29e",
+    "engine/class_modules/warlock/sc_warlock.cpp": "50d7b97ec16eec02aba2ce53dbce9e92a7b4d45f5a3007dbcc0a4788ee83f031",
+    "engine/action/parse_effects.hpp": "43e3f472909d2d782338d58af23d8a7b2e036082d28538568aa50ca201557a18",
+    "engine/action/parse_effects.cpp": "5ab932bd5a76dc61271db80a8945ad9991cd70a2ae9ea952cc07222025e68762"
+  },
+  "player_class_minimum_overrides_found": 0,
+  "admission": "source-rebuilt existing supported none parameter profiles only; no custom simulator options; four listed APL contexts only",
+  "current_haste_mapping_verified": false,
+  "current_gcd_supplied": false
+}

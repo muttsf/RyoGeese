@@ -1,6 +1,18 @@
 {
-  "version": "RYOGEESE-1247cbdc-REVIEW-CLOSURE-BETA4",
+  "version": "RYOGEESE-0.1.0-beta.5",
   "readingEnabled": true,
   "intervalMs": 500,
-  "sessionSeconds": 0
+  "sessionSeconds": 0,
+  "sourceTrialVersion": "source-desktop-r1",
+  "sourceTrialPreset": "r64-source-geometry-r2",
+  "sourceTrialStatus": "DUAL_SPEC_PUBLIC_BETA",
+  "sourceTrialNotes": "暗牧、恶魔术单体。500 毫秒读取，技能提示由玩家手动执行。",
+  "simcImportRelease": "12.1.7",
+  "simcImportBuildPolicy": "all-numeric-builds-r1",
+  "rotationPolicyVersion": "common-st-buttons-r1",
+  "sourceContextPolicy": "rule-scoped-target-r4",
+  "simcImportReleases": [
+    "12.1.5",
+    "12.1.7"
+  ]
 }

@@ -1,7 +1,24 @@
 """Modal draft editors. No disk persistence, reader, or recommendation logic."""
 import tkinter as tk
 from tkinter import ttk
-from keybindings import BUTTONS,BUTTON_LABELS,expand_buttons
+from hashlib import sha256
+
+
+def unlearned_key_skills(ui):
+    """Only explicit False in the checked current Demonology import disables a row."""
+    if getattr(ui.template,'id',None)!='warlock.demonology.diabolist.single':return frozenset()
+    preview=getattr(ui.owner,'preview',None)
+    if type(preview) is not dict or preview.get('ready') is not True:return frozenset()
+    text=ui.get_text();fingerprint=sha256(text.encode('utf-8')).hexdigest()
+    candidate=preview.get('candidate')
+    if type(candidate) is dict:
+        if candidate.get('source_text')!=text or candidate.get('source_sha256')!=fingerprint:return frozenset()
+        profile=candidate.get('talent_projection')
+    else:
+        if preview.get('sourceSHA256')!=fingerprint:return frozenset()
+        profile=preview.get('profile')
+    learned=profile.get('learned') if type(profile) is dict else None
+    return frozenset(skill for skill,value in learned.items() if value is False) if type(learned) is dict else frozenset()
 
 class DraftDialog:
     def __init__(self,ui,title,width,height,attribute):
@@ -51,16 +68,16 @@ class SimcDialog(DraftDialog):
 
     def previous(self):
         try:
-            previous=self.ui.owner.memory.load()
-            if not previous:raise ValueError('没有保存的SIMC记录。')
-            self.text.delete('1.0','end');self.text.insert('1.0',previous['sourceText']);self.error.set('')
+            text=self.ui.owner.saved_simc_text()
+            if text is None:raise ValueError('没有保存的SIMC记录。')
+            self.text.delete('1.0','end');self.text.insert('1.0',text);self.error.set('')
         except (OSError,ValueError,KeyError,TypeError) as exc:self.error.set('载入上次失败：'+str(exc))
 
     def commit(self):
         try:
             if self.ui.import_simc(self.text.get('1.0','end-1c')):self.close()
-            else:self.error.set(self.ui.result_text)
-        except ValueError as exc:self.error.set(str(exc))
+            else:self.error.set(getattr(self.ui,'import_error','') or self.ui.result_text)
+        except (OSError,ValueError,KeyError,TypeError) as exc:self.error.set(str(exc))
 
 class KeyMappingDialog(DraftDialog):
     def __init__(self,ui):
@@ -68,11 +85,15 @@ class KeyMappingDialog(DraftDialog):
         fields=ttk.Frame(self.body);fields.grid(row=0,column=0,sticky='nsew')
         fields.columnconfigure(0,weight=1);fields.columnconfigure(1,weight=1)
         self.variables={};self.inputs={}
-        for index,skill in enumerate(BUTTONS):
+        buttons,labels=ui.template.button_spec()
+        self.unlearned_skills=unlearned_key_skills(ui)
+        for index,skill in enumerate(buttons):
             group=ttk.Frame(fields,padding=(0,5,16,5));group.grid(row=index//2,column=index%2,sticky='ew');group.columnconfigure(0,weight=1)
-            ttk.Label(group,text=BUTTON_LABELS[skill],wraplength=210).grid(row=0,column=0,sticky='w',padx=(0,10))
+            text=labels[skill]+('（当前天赋未选，无需填写）' if skill in self.unlearned_skills else '')
+            ttk.Label(group,text=text,wraplength=210).grid(row=0,column=0,sticky='w',padx=(0,10))
             value=tk.StringVar(value=ui.key_vars[skill].get());entry=ttk.Entry(group,textvariable=value,width=8,font=('Segoe UI',11))
             entry.grid(row=0,column=1,sticky='e',ipady=3);self.variables[skill]=value;self.inputs[skill]=entry
+            if skill in self.unlearned_skills:entry.state(['disabled'])
         self.cancel_button=ttk.Button(self.actions,text='取消',command=self.close);self.cancel_button.grid(row=0,column=1,padx=(8,8))
         self.confirm_button=ttk.Button(self.actions,text='确认',style='Primary.TButton',command=self.commit);self.confirm_button.grid(row=0,column=2)
         self.ready()
@@ -80,8 +101,9 @@ class KeyMappingDialog(DraftDialog):
     def commit(self):
         try:
             if self.ui.step_locks[2]:raise ValueError('请返回主页面完成插件定位。')
-            values=expand_buttons({skill:value.get() for skill,value in self.variables.items()})
-            for skill in BUTTONS:self.ui.key_vars[skill].set(values[skill])
+            values=self.ui.template.expand_keys({skill:value.get() for skill,value in self.variables.items()})
+            self.ui.owner.save_key_draft(values)
+            for skill in self.variables:self.ui.key_vars[skill].set(values[skill])
             self.ui.keys_visited=True;self.ui.owner.update_controls()
             self.close()
-        except ValueError as exc:self.error.set(str(exc))
+        except (OSError,ValueError,KeyError,TypeError) as exc:self.error.set(str(exc))

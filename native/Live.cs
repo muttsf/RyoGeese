@@ -1,31 +1,33 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace GpuDash;
 internal static class Live
 {
     internal static int Run(string root,string ready,int interval,int seconds) {
-        SessionAssets.ConsumeReady(ready,root,interval,seconds);
+        var binding=SessionAssets.ConsumeReady(ready,root,interval,seconds);
+        void EmitRun(object packet,ReaderFailureEvidence? evidence=null)=>EmitBound(packet,binding,evidence);
         Console.InputEncoding=System.Text.Encoding.UTF8;Console.OutputEncoding=System.Text.Encoding.UTF8;
         using var control=new SessionControl();string session=Guid.NewGuid().ToString("N");long seq=0,revision=0;
         string stopReason="DURATION_COMPLETE";bool captureStopped=false;int exitCode=0;long started=Stopwatch.GetTimestamp();
         int hr=WindowsInterop.RoInitialize(1);System.Runtime.InteropServices.Marshal.ThrowExceptionForHR(hr);
         Capture? capture=null;DeviceBuffer? image=null;TextureBridge? bridge=null;KernelModule? kernels=null;Reader? reader=null;
         long NextSeq()=>seq=checked(seq+1);
-        void Clear(string reason) => Emit(new{kind="clear",session,seq=NextSeq(),revision=control.Revision,reason,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
+        void Clear(string reason) => EmitRun(new{kind="clear",session,seq=NextSeq(),revision=control.Revision,reason,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
         try {
-            Emit(new{kind="initializing",session,qpcTicks=started,qpcFrequency=Stopwatch.Frequency,systemMemoryHardGate=false});
-            using var assets=SessionAssets.Load(root);Cuda.InitializeLoader();
+            EmitRun(new{kind="initializing",session,qpcTicks=started,qpcFrequency=Stopwatch.Frequency,systemMemoryHardGate=false});
+            using var assets=SessionAssets.Load(root,binding,out var actualAssetBytes);Cuda.InitializeLoader();
             var samples=new FailureSamples(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ready))!,"failure_samples"),assets.RootElement);
             bridge=new TextureBridge();kernels=new KernelModule(Path.Combine(root,"gpu","dash.cu"));
-            reader=new Reader(assets.RootElement,kernels,bridge.CudaDevice,Path.Combine(root,"证据"));
-            Emit(new{kind="initializing",session,phase="GPU_MODEL_WARMING",qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
+            reader=new Reader(assets.RootElement,kernels,bridge.CudaDevice,Path.Combine(root,"证据"),binding?.Profile,binding,actualAssetBytes);
+            EmitRun(new{kind="initializing",session,phase="GPU_MODEL_WARMING",qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
             double warmMs=reader.Warm();
-            Emit(new{kind="initializing",session,phase="GPU_MODEL_READY",warmMs,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
+            EmitRun(new{kind="initializing",session,phase="GPU_MODEL_READY",warmMs,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
             if(control.Stop.IsSet)throw new OperationCanceledException("USER_STOP_DURING_INITIALIZATION");
             nint gameWindow=WindowsInterop.ExactGameWindow(allowMinimized:true);
             uint gamePid=WindowsInterop.WindowProcessId(gameWindow);
-            Emit(new{kind="initializing",session,phase="GAME_WINDOW_SELECTED",window=(long)gameWindow,gamePid,
+            EmitRun(new{kind="initializing",session,phase="GAME_WINDOW_SELECTED",window=(long)gameWindow,gamePid,
                 visible=WindowsInterop.IsWindowVisible(gameWindow),minimized=WindowsInterop.IsIconic(gameWindow),
                 qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
             var startupWindow=new StartupWindowWait(started);bool waitingReported=false;
@@ -38,12 +40,12 @@ internal static class Live
                 if(windowState!="WAITING_FOR_GAME_WINDOW")throw new InvalidOperationException(windowState);
                 if(!waitingReported) {
                     waitingReported=true;
-                    Emit(new{kind="initializing",session,phase=windowState,window=(long)gameWindow,gamePid,visible,minimized,
+                    EmitRun(new{kind="initializing",session,phase=windowState,window=(long)gameWindow,gamePid,visible,minimized,
                         startupTimeoutSeconds=StartupWindowWait.TimeoutSeconds,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
                 }
                 control.Stop.Wait(100);
             }
-            Emit(new{kind="initializing",session,phase="GAME_WINDOW_READY",window=(long)gameWindow,gamePid,
+            EmitRun(new{kind="initializing",session,phase="GAME_WINDOW_READY",window=(long)gameWindow,gamePid,
                 waitedForRestore=waitingReported,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
             capture=new Capture(bridge,gameWindow);started=Stopwatch.GetTimestamp();
             Emit(new{kind="capture_started",session,qpcTicks=started,qpcFrequency=Stopwatch.Frequency,pid=Environment.ProcessId,window=(long)capture.Window,intervalMs=interval,seconds,adapter=bridge.AdapterName,ageFilterEnabled=false,overrunPolicy="FINISH_CURRENT_THEN_NEXT",durationStarts="BEGIN_RECOMMENDATIONS",setupWaitSeconds=RunBudget.SetupWaitSeconds});
@@ -83,7 +85,10 @@ internal static class Live
                         }
                     }
                     var local=globalGeometry with{Left=globalGeometry.Left-stamp.Region.X,Top=globalGeometry.Top-stamp.Region.Y};
-                    result=reader.Read(image,stamp.Region.Width,stamp.Region.Height,local);
+                    // Frame ownership comes from this still-held capture lease.
+                    // Revisions changing during the read retain the existing fence below.
+                    var readerFrame=new ReaderFrameRef(session,revision,stamp.Generation,stamp.Ordinal);
+                    result=reader.Read(image,stamp.Region.Width,stamp.Region.Height,local,readerFrame);
                     samples.Save(kernels,image,stamp.Region.Width,stamp.Region.Height,result,round);
                 }
                 long done=Stopwatch.GetTimestamp();double age=Stopwatch.GetElapsedTime(stamp!.ReceivedTicks,done).TotalMilliseconds;
@@ -91,11 +96,11 @@ internal static class Live
                 
                 else {
                     if(Stopwatch.GetElapsedTime(started).TotalSeconds-lastMemoryAt>=1){try{mem=Memory.Snapshot("live");}catch(Exception ex){mem=new{error=ex.Message};}lastMemoryAt=Stopwatch.GetElapsedTime(started).TotalSeconds;}
-                    Emit(new{kind="facts",session,seq=NextSeq(),revision,round,sourceOrdinal=stamp.Ordinal,generation=stamp.Generation,sourceAgeVerified=false,
+                    EmitRun(new{kind="facts",session,seq=NextSeq(),revision,round,sourceOrdinal=stamp.Ordinal,generation=stamp.Generation,sourceAgeVerified=false,
                         nativeFrameTicks=stamp.NativeTicks,receivedTicks=stamp.ReceivedTicks,copyQueuedTicks=stamp.CopyQueuedTicks,copyCompleteTicks=copyComplete,qpcTicks=done,qpcFrequency=Stopwatch.Frequency,
                         plannedTicks=planned,wakeTicks=now,receivedAgeMs=age,readMs=result!.milliseconds,latenessMs=Stopwatch.GetElapsedTime(planned,now).TotalMilliseconds,
-                        skippedSlots=0,overrunRounds=overruns,captureArrivals=capture.Arrivals,gpuCopies=capture.Admitted,region=stamp.Region,geometry=globalGeometry,facts=result.facts,retries=result.retries,memory=mem,
-                        purpose="VISUAL_FACTS_TEST_NO_RECOMMENDATION_NO_GAME_INPUT"});
+                        skippedSlots=0,overrunRounds=overruns,captureArrivals=capture.Arrivals,gpuCopies=capture.Admitted,region=stamp.Region,geometry=globalGeometry,facts=result.facts,faults=result.faults,retries=result.retries,memory=mem,
+                        purpose="VISUAL_FACTS_TEST_NO_RECOMMENDATION_NO_GAME_INPUT"},result.failureEvidence);
                 }
                 if(pendingCrop!=null&&control.Revision==revision)capture.SetRegion(pendingCrop);
                 FinishRound();
@@ -107,15 +112,22 @@ internal static class Live
         } catch(OperationCanceledException ex) when(control.Stop.IsSet) {
             stopReason=ex.Message;
         } catch(Exception ex) {
-            exitCode=2;stopReason=ex.GetType().Name+":"+ex.Message;Emit(new{kind="error",session,reason=stopReason,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
+            exitCode=2;stopReason=ex.GetType().Name+":"+ex.Message;EmitRun(new{kind="error",session,reason=stopReason,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
         } finally {
             try{image?.Dispose();}catch(Exception ex){exitCode=3;stopReason+=";IMAGE_CLEANUP:"+ex.Message;}
             try{if(capture is not null){capture.Dispose();captureStopped=true;}}catch(Exception ex){exitCode=3;stopReason+=";CAPTURE_CLEANUP:"+ex.Message;}
             foreach(var resource in new IDisposable?[]{reader,kernels,bridge})try{resource?.Dispose();}catch(Exception ex){exitCode=3;stopReason+=";GPU_CLEANUP:"+ex.Message;}
-            Clear(stopReason);Emit(new{kind="stopped",session,reason=stopReason,captureStopped,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
+            Clear(stopReason);EmitRun(new{kind="stopped",session,reason=stopReason,captureStopped,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
             WindowsInterop.RoUninitialize();
         }
         return exitCode;
     }
     internal static void Emit(object packet)=>Console.WriteLine(JsonSerializer.Serialize(packet));
+    internal static void EmitBound(object packet,ReaderBinding? binding,ReaderFailureEvidence? evidence=null) {
+        if(binding is null&&evidence is null){Emit(packet);return;}
+        var value=JsonSerializer.SerializeToNode(packet)!.AsObject();
+        if(binding is not null)value["readerProfile"]=JsonSerializer.SerializeToNode(binding.Wire);
+        if(evidence is not null)value["readerFailureEvidence"]=JsonSerializer.SerializeToNode(evidence);
+        Emit(value);
+    }
 }

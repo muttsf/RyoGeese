@@ -6,35 +6,65 @@ import tkinter as tk
 from pathlib import Path
 from types import SimpleNamespace
 
-from app_support import ROOT, IMPORTER
-from keybindings import collapse_buttons
+from app_support import ROOT
 from memory_store import MemoryStore
-from templates import select_template
+from templates import select_template,by_id
 from profile_session import AppliedProfile
 from main_window import MainWindow
 from startup import Session, clear_stage
 from recommendation_window import RecommendationWindow
 from shutdown import request_close
-from location_feedback import location_ready
+from location_feedback import location_ready,location_issue
+from reader_profile import source_context_policy_from_metadata
+from strict_static import profile_action
 
 
-def prepared_backend(root):
+def prepared_backend(root,*,reader_binding=None,source_reader_trial=None):
     # Only a user click reaches here. Import does not load GPU or capture.
     from visual_backend import VisualBackend
-    backend=VisualBackend(root)
+    backend=(VisualBackend(root) if source_reader_trial is None and reader_binding is None else
+             VisualBackend(root,reader_binding=reader_binding,source_reader_trial=source_reader_trial))
     backend.panel.interval.set(500)
     backend.panel.duration.set(0)
     return backend
 
 
+def locating_status(backend,packet,reason=''):
+    issue=location_issue(packet)
+    if issue:return issue
+    panel=getattr(backend,'panel',None)
+    check=getattr(panel,'preflight',None)
+    if check is not None:
+        done,total,_=getattr(check,'progress',(0,0,''))
+        return '正在核验运行文件' + (f' {done}/{total}' if total else '…')
+    if getattr(panel,'proc',None) is not None and not getattr(getattr(panel,'metrics',None),'ticks',0):
+        return '正在初始化识别引擎…'
+    if reason=='GAME_WINDOW_MINIMIZED':return '游戏已最小化，请恢复游戏窗口。'
+    if reason=='NO_NEW_FRAME':return '等待游戏画面更新，请保持游戏可见。'
+    if reason=='LOCATE_FAILED:LOCATOR_CANDIDATE_OVERFLOW':
+        return '定位标记过多，请关闭遮挡 Dash 的窗口后重新定位。'
+    if str(reason).startswith('LOCATE_FAILED:NO_UNIQUE_MARKERS:'):
+        return '发现多组定位标记，请只保留一个完整的 Dash 面板。'
+    if reason=='LOCATE_FAILED:NO_UNIQUE_MARKERS':
+        return '未找到完整定位标记，请保持 Dash 四角可见。'
+    return '正在查找 Dash 窗口…'
+
+
 def reader_end_message(reason,error,banner,worker_reason=''):
     detail=' '.join(str(value or '') for value in (reason,error,banner,worker_reason))
+    if 'READER_COMMAND_FAILED' in detail:
+        return '读取器通信失败，本轮已停止。请重新定位插件。'
+    if reason in ('DECISION_ERROR','DISPLAY_ERROR','SESSION_ERROR'):
+        label={'DECISION_ERROR':'推荐计算','DISPLAY_ERROR':'推荐窗口','SESSION_ERROR':'本轮读取'}[reason]
+        return label+'异常，本轮已停止。请查看报错日志。'
     if 'WARMUP_TIMEOUT' in detail:
         return '载入等待已超过120秒，本轮读取已停止。请让游戏和Dash保持显示后重新定位。'
     if 'GAME_WINDOW_NOT_READY_TIMEOUT' in detail or 'GAME_WINDOW_MINIMIZED' in detail:
         return '暂时无法取得游戏画面。请把游戏恢复到屏幕上，再点击定位插件。'
     if 'GAME_WINDOW_CLOSED_DURING_STARTUP' in detail:
         return '载入期间游戏窗口已关闭，请重新打开游戏后定位。'
+    if 'GAME_WINDOW_CLOSED' in detail:
+        return '游戏窗口已关闭，本次读取已结束。'
     if 'WINDOW_NOT_UNIQUE_EXACT_MATCH:0' in detail:
         return '没有找到可读取的魔兽世界窗口，请让游戏画面显示后定位。'
     return '本次读取已结束：'+(error or worker_reason or reason or banner)
@@ -90,13 +120,20 @@ class DesktopSession(Session):
 
     def render_failed(self):
         # Return from the child timer before disposing its Tcl commands.
+        reason,_,detail=self.state.reason.partition(':')
+        kind='DECISION_ERROR' if reason=='DECISION_ERROR' else 'DISPLAY_ERROR'
+        self.reader_ending=(kind,None,'','')
+        category=detail.partition(':')[0]
+        self.owner.record('recommendation_pipeline_error',session=self.state.session,
+            stage=kind,errorType=category if category.isidentifier() and len(category)<=64 else 'Unknown')
         self.child.withdraw()
         self.owner.root.after_idle(self.close)
 
     def show_window(self):
         clear_stage(self.root)
         self.window=RecommendationWindow(self.root,self.state,self.worker,
-            on_locate=self.relocate,on_config=self.close,on_keys=None,on_close=self.close)
+            on_locate=self.relocate,on_config=self.close,on_keys=None,on_close=self.close,
+            specialization_name=self.template.label,template_id=self.template.id)
         self.window.driver.after_render=self.after_display
         self.window.driver.on_error=self.render_failed
         self.window.start()
@@ -119,7 +156,14 @@ class DesktopSession(Session):
 
 
 class DesktopApp:
-    def __init__(self,root,memory=None,backend_factory=None,session_root=None,log_files=None,sound_player=None,debug_logs=False):
+    def __init__(self,root,memory=None,backend_factory=None,session_root=None,log_files=None,sound_player=None,debug_logs=False,
+                 *,source_trial=False,source_store_directory=None,rotation_policy_version=None):
+        if type(source_trial) is not bool:raise ValueError('EXPLICIT_SOURCE_TRIAL_FLAG_REQUIRED')
+        from rotation_policy import validate_policy_version
+        self.rotation_policy_version=validate_policy_version(rotation_policy_version)
+        if self.rotation_policy_version is not None and not source_trial:
+            raise ValueError('COMMON_ROTATION_REQUIRES_SOURCE_TRIAL')
+        self.source_trial=source_trial
         self.root=root
         self.diagnostics=getattr(root,'diagnostics',None)
         from log_files import default_logs
@@ -127,9 +171,16 @@ class DesktopApp:
         self.sound_player=sound_player;self.debug_logs=debug_logs
         root.ryogeese_debug_logs=debug_logs
         self.memory=memory or MemoryStore()
+        self.template=self.memory.template;self.pending_template=None
+        self.source_store_directory=(Path(source_store_directory) if source_store_directory is not None
+                                     else self.memory.directory/'source_trial')
+        if source_trial:
+            from strict_profile_store import CandidateStore
+            self.source_store=CandidateStore(self.source_store_directory,self.template.id)
+            self.source_expected_identity=None;self.source_expected_bundle=None
         self.factory=backend_factory or prepared_backend
         self.session_root=Path(session_root) if session_root else self.memory.directory/'sessions'
-        self.importer=IMPORTER.Importer()
+        self.importer=None if source_trial else self.template.importer()
         self.previous=None
         self.preview=None
         self.backend=None
@@ -142,13 +193,72 @@ class DesktopApp:
         self.stop_after=None
         self.stop_errors=()
         self.policy=json.loads((ROOT/'runtime_metadata.json').read_text('utf-8'))
+        from reader_profile import source_trial_preset_from_metadata
+        self.source_trial_preset=source_trial_preset_from_metadata(self.policy)
+        if 'sourceTrialPreset' in self.policy and not self.source_trial:
+            raise ValueError('SOURCE_TRIAL_PRESET_REQUIRES_SOURCE_TRIAL')
         self.ui=MainWindow(root,self)
         from app_brand import apply_icon
         if not apply_icon(root):self.record('icon_load_failed')
         self.load_previous()
         self.after=root.after(100,self.poll)
 
+    def change_template(self,template_id):
+        target=by_id(template_id)
+        if target.id==self.template.id:return True
+        if self.session is not None or self.closing or self.stopping:return False
+        if self.ui.simc_dialog is not None or self.ui.keys_dialog is not None:return False
+        if self.backend is not None:
+            self.pending_template=target
+            self.ui.status.set('正在停止读取，稍后切换模板。')
+            self.stop()
+            return True
+        self._apply_template(target)
+        return True
+
+    def _apply_template(self,target):
+        self.template=target;self.memory=self.memory.for_template(target.id)
+        self.importer=None if self.source_trial else target.importer()
+        self.previous=None;self.preview=None;self.located=False
+        self.minimum_revision=0
+        if getattr(self,'source_trial',False):
+            from strict_profile_store import CandidateStore
+            self.source_store=CandidateStore(self.source_store_directory,target.id)
+            self.source_expected_identity=None;self.source_expected_bundle=None
+        self.ui.set_template(target)
+        self.ui.locator_status.set('未载入')
+        self.load_previous()
+
+    def save_key_draft(self,keys):
+        """Demo setup can be saved while its live reader remains unavailable."""
+        keys=self.template.validate_keys(keys)
+        if getattr(self,'source_trial',False):
+            self._save_source_setup(keys)
+            self.ui.status.set('测试配置与按键已保存。')
+            return
+        if self.template.reader_enabled:return
+        if not self.preview or not self.preview['ready']:raise ValueError('请先核对当前模板的SIMC。')
+        text=self.ui.get_text()
+        if select_template(text).id!=self.template.id:raise ValueError('SIMC与当前模板不匹配。')
+        try:previous=self.memory.load()
+        except (ValueError,KeyError,TypeError):previous=None
+        bundle=self.importer.build_bundle(self.preview,text,previous)
+        self.memory.save_setup(bundle,keys)
+        if self.memory.load()!=bundle or self.memory.load_keys()!=keys:raise ValueError('保存后的记录核对失败，请保留原文件。')
+        self.previous=bundle
+        self.ui.status.set('恶魔术SIMC和按键已保存；实战读取尚未开放。')
+
+    @profile_action
+    def saved_simc_text(self):
+        if self.source_trial:
+            record = self.source_store.load()
+            return record['source_text'] if record else None
+        record = self.memory.load()
+        return record['sourceText'] if record else None
+
     def load_previous(self):
+        if getattr(self,'source_trial',False):
+            return self._load_source_previous()
         self.profile_edited()
         self.previous=None
         try:
@@ -156,7 +266,7 @@ class DesktopApp:
             keys=self.memory.load_keys()
             if self.previous:
                 self.ui.set_text(self.previous['sourceText'])
-            buttons,conflicts=collapse_buttons(keys)
+            buttons,conflicts=self.template.collapse_keys(keys)
             for skill,value in buttons.items():self.ui.key_vars[skill].set(value)
             self.ui.status.set('已载入上次记录。' if self.previous else '尚未开始。')
             if conflicts:self.ui.status.set('上次两种形态的按键不同，请重新填写共用按键：'+'、'.join(conflicts)+'。原记录保留。')
@@ -169,7 +279,9 @@ class DesktopApp:
         if not hasattr(self,'ui'):return
         self.preview=None
         self.ui.confirmed.set(False)
-        self.ui.show_result('粘贴当前角色的 /simc 导出，再点击“核对SIMC”。\n修改后需要重新核对；套装会自动识别。')
+        note=('双职业接线测试版；修改后需要重新核对，尚未完成20分钟循环对照。' if getattr(self,'source_trial',False) else
+              '修改后需要重新核对；套装会自动识别。' if self.template.reader_enabled else '修改后需要重新核对；恶魔术当前仅用于配置准备。')
+        self.ui.show_result('粘贴当前角色的 /simc 导出，再点击“核对SIMC”。\n'+note)
         self.update_controls()
 
     def keys_edited(self):
@@ -177,24 +289,70 @@ class DesktopApp:
         self.ui.confirmed.set(False)
         self.update_controls()
 
-    def check_profile(self):
-        self.preview=None
-        self.ui.confirmed.set(False)
+    def _confirm_backup(self,backup):
+        dialog=self.ui.simc_dialog
+        if dialog is None:return False
+        from tkinter import messagebox
+        return messagebox.askyesno('旧配置无法核对',
+            '新 SIMC 已通过核对。是否将旧文件移到以下备份位置，再使用新配置？'
+            '\n旧按键不会自动恢复，请重新核对。取消将保留原文件。\n\n'+str(backup),
+            parent=dialog.window,default='no')
+
+    @profile_action
+    def check_profile(self,draft=None):
+        if draft is None:
+            self.preview=None
+            self.ui.confirmed.set(False)
         try:
-            text=self.ui.get_text()
+            text=self.ui.get_text() if draft is None else draft
             template=select_template(text)
+            if template.id!=self.template.id:raise ValueError('这份SIMC属于'+template.short_label+'，请先切换上方模板。')
+            if getattr(self,'source_trial',False):
+                from strict_static import inspect_profile,tier_summary
+                from strict_runtime_profile import build_source_trial_bundle,core_profile_from_bundle
+                candidate=inspect_profile(text)
+                if candidate['sets']['mode'] is None or candidate['sets']['other_active_set_ids']:
+                    raise ValueError(tier_summary(candidate)+'，请核对当前穿戴的装备和完整 /simc 导出。')
+                bundle=build_source_trial_bundle(candidate,
+                    rotation_policy_version=self.rotation_policy_version,
+                    source_trial_preset=self.source_trial_preset,
+                    source_context_policy=source_context_policy_from_metadata(self.policy))
+                core_profile_from_bundle(bundle)
+                current,previous=self.source_store.load_for_import(self._confirm_backup if draft is not None else None)
+                if draft is not None:self.ui.set_text(text)
+                self.source_expected_identity=current['identity'] if current else None
+                self.source_expected_bundle=previous['identity'] if previous else None
+                self.preview=dict(ready=True,candidate=candidate)
+                note=('常规单体版：精细省略项已固定；尚未完成20分钟循环对照。'
+                      if self.rotation_policy_version is not None else
+                      '循环简化和20分钟实测尚未完成；此版本用于读取与接线验证。')
+                if candidate['toc'] == 120107:
+                    note = '已读取 12.1.7 导出，已匹配新版 SimC 单体优先级和装备目录。'
+                if 'rotation_policy' in bundle and bundle['rotation_policy']['action_families']:
+                    note+='\n心灵震爆与替换形态共用一个按键，推荐合并显示；具体法术身份未知。'
+                self.ui.show_result(self.template.short_label+' · 双职业测试版\n'
+                    +tier_summary(candidate)+'\n'
+                    '当前只支持已实现的单体方案；恶魔术非来源技能限已核零碎片费用配置。\n'
+                    +note)
+                self.ui.status.set('SIMC已核对，可保存按键并定位插件。')
+                self.update_controls()
+                return True
             p=self.importer.parse(text)
             self.preview=p
-            tier=IMPORTER.tier_description(p['tier'])
-            rows=[template.label,'角色：'+p['character'],
-                  '游戏资料：'+(p['versionProvided'] or '导出未提供build'),
-                  '套装：'+tier,'已读取 '+str(len(p['equipment']))+' 个已穿装备槽位（不含背包）。']
-            if p['warnings']:rows += ['']+['• '+w for w in p['warnings']]
-            self.ui.show_result('\n'.join(rows))
-            self.ui.status.set('SIMC已核对。' if p['ready'] else '套装资料尚未识别完整；请保留这份SIMC供修正，暂不开始推荐。')
+            self.ui.show_result(template.description(p))
+            if not template.reader_enabled:self.ui.status.set('SIMC已核对，可填写并保存按键；恶魔术实战读取尚未开放。')
+            else:self.ui.status.set('SIMC已核对。' if p['ready'] else '套装资料尚未识别完整；请保留这份SIMC供修正，暂不开始推荐。')
         except Exception as exc:
+            issue=str(exc)
+            if issue == 'UNVERIFIED_CLIENT_TREE_HASH' or 'profile tree hash changed' in issue:
+                issue = '当前角色的天赋树与内置资料不同。请保留这次的 /simc 导出，待核对新版天赋。'
+            if issue.startswith('ROTATION_POLICY_TALENT_UNSUPPORTED:'):
+                issue='这个常规单体版本暂不支持 Mind Devourer、Thought Harvester 两项天赋。原配置已保留。'
+            if draft is not None:
+                self.ui.import_error='尚未采用这份配置\n\n'+issue
+                return False
             self.preview=None
-            self.ui.show_result('尚未采用这份配置\n\n'+str(exc))
+            self.ui.show_result('尚未采用这份配置\n\n'+issue)
             self.ui.status.set('核对未通过，原保存记录保留。')
         self.update_controls()
 
@@ -204,15 +362,20 @@ class DesktopApp:
         except ValueError:valid_keys=False
         checked=bool(self.preview and self.preview['ready'])
         busy=self.session is not None or self.stopping or self.closing
-        allowed=self.policy.get('readingEnabled') is True
-        self.ui.apply_step_locks(checked,self.located,valid_keys,busy)
+        enabled=self._reader_allowed()
+        allowed=self.policy.get('readingEnabled') is True and enabled
+        self.ui.apply_step_locks(checked,self.located,valid_keys,busy,setup_only=not enabled)
         ready=checked and valid_keys and self.ui.keys_visited and self.ui.confirmed.get() and self.located and allowed and not busy
-        self.ui.start_button.configure(state='normal' if ready else 'disabled')
+        self.ui.start_button.configure(state='normal' if ready else 'disabled',
+            text=('开始测试' if getattr(self,'source_trial',False) else '开始推荐') if enabled else '实战尚未开放')
         self.ui.locate_button.configure(state='disabled' if busy or not checked or not allowed else 'normal',
                                         text='重新定位' if self.backend is not None else '定位插件')
 
     def locate(self):
         if self.closing or self.stopping or self.session is not None:return
+        if not self._reader_allowed():
+            self.ui.status.set('恶魔术可核对SIMC和保存按键；专用识别及实战数据仍在完善。')
+            return
         if self.policy.get('readingEnabled') is not True:
             self.ui.status.set('当前版本尚未开放读取，请查看使用说明。')
             return
@@ -222,12 +385,16 @@ class DesktopApp:
             self.record('locate_requested',newReader=self.backend is None)
             if self.backend is None:
                 self.minimum_revision=0
-                self.backend=self.factory(self.root)
+                if getattr(self,'source_trial',False):
+                    bundle=self._save_source_setup(self.ui.get_keys())
+                    trial=bundle['source_reader']
+                    self.backend=self.factory(self.root,reader_binding=trial['binding'],source_reader_trial=trial)
+                else:self.backend=self.factory(self.root)
                 self.backend.start()
             else:
                 revision=self.backend.relocate()
                 self.minimum_revision=revision if type(revision) is int else self.minimum_revision+1
-            self.ui.locator_status.set('载入中')
+            self.ui.locator_status.set(locating_status(self.backend,None))
         except Exception as exc:
             self.ui.locator_status.set('载入失败')
             self.ui.status.set('定位未完成：'+str(exc))
@@ -237,6 +404,10 @@ class DesktopApp:
     def poll(self):
         self.after=None
         if self.closing:return
+        if self.session is not None:
+            # The session owns the reader and its own 10 ms display pump.
+            self.after=self.root.after(100,self.poll)
+            return
         if self.backend is not None and self.session is None and not self.stopping:
             try:
                 packet,reason,terminal,error,banner=self.backend.view()
@@ -250,7 +421,7 @@ class DesktopApp:
                     if not was_located:self.record('locate_completed',revision=packet['revision'],
                         generation=packet.get('generation'),ordinal=packet.get('sourceOrdinal'))
                     self.ui.locator_status.set('完成')
-                else:self.ui.locator_status.set('载入中')
+                else:self.ui.locator_status.set(locating_status(self.backend,packet,reason))
             except Exception as exc:
                 self.ui.locator_status.set('载入失败')
                 self.ui.status.set('读取暂不可用：'+str(exc))
@@ -258,10 +429,12 @@ class DesktopApp:
         self.update_controls()
         self.after=self.root.after(100,self.poll)
 
+    @profile_action
     def start(self):
         if self.closing or self.stopping or self.session is not None:return False
         constructing=False
         try:
+            if not self._reader_allowed():raise ValueError('恶魔术实战读取尚未开放，当前仅可保存SIMC和按键。')
             if self.policy.get('readingEnabled') is not True:raise ValueError('当前版本未开放读取。')
             if self.backend is None:raise ValueError('请先点击定位插件。')
             packet,reason,terminal,error,banner=self.backend.view()
@@ -272,22 +445,38 @@ class DesktopApp:
             if not self.ui.keys_visited:raise ValueError('请先打开第三步技能按键设置。')
             if not self.preview or not self.preview['ready']:raise ValueError('请先核对SIMC。')
             text=self.ui.get_text()
-            select_template(text)
+            if select_template(text).id!=self.template.id:raise ValueError('SIMC与当前模板不匹配，请重新核对。')
             keys=self.ui.get_keys()
-            # Use the same surviving-record basis as MemoryStore's recovery.
-            try:previous=self.memory.load()
-            except (ValueError,KeyError,TypeError):previous=None
-            bundle=self.importer.build_bundle(self.preview,text,previous)
-            # One atomic record: profile and keys are committed together.
-            self.memory.save_setup(bundle,keys)
-            if self.memory.load_keys()!=keys or self.memory.load()!=bundle:
-                raise ValueError('保存后的记录核对失败，尚未开始推荐；请保留日志。')
-            self.record('setup_saved_verified',recordPath=str(self.memory.path),sourceSHA256=bundle['sourceSHA256'],buttonCount=10)
-            self.previous=bundle
-            payload=json.dumps(bundle,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False)
-            profile=AppliedProfile(hashlib.sha256(payload.encode()).hexdigest(),1,payload)
+            if getattr(self,'source_trial',False):
+                from reader_profile import check_packet_binding
+                from strict_runtime_profile import apply_source_trial_profile
+                bundle=self._save_source_setup(keys)
+                check_packet_binding(packet,bundle['source_reader']['binding'])
+                backend_binding=getattr(self.backend,'reader_binding',None)
+                if backend_binding!=bundle['source_reader']['binding']:
+                    raise ValueError('SOURCE_TRIAL_BACKEND_BINDING_MISMATCH')
+                profile=apply_source_trial_profile(bundle,1)
+                self.record('source_trial_setup_saved_verified',template=self.template.id,
+                    recordPath=str(self.source_store.path),candidateIdentity=bundle['candidate_identity'])
+            else:
+                # Use the same surviving-record basis as MemoryStore's recovery.
+                try:previous=self.memory.load()
+                except (ValueError,KeyError,TypeError):previous=None
+                bundle=self.importer.build_bundle(self.preview,text,previous)
+                self.memory.save_setup(bundle,keys)
+                if self.memory.load_keys()!=keys or self.memory.load()!=bundle:
+                    raise ValueError('保存后的记录核对失败，尚未开始推荐；请保留日志。')
+                self.record('setup_saved_verified',template=self.template.id,recordPath=str(self.memory.path),sourceSHA256=bundle['sourceSHA256'],buttonCount=len(self.template.button_spec()[0]))
+                self.previous=bundle
+                payload=json.dumps(bundle,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False)
+                profile=AppliedProfile(hashlib.sha256(payload.encode()).hexdigest(),1,payload)
             constructing=True
             self.session=DesktopSession(self,profile,keys,self.backend)
+            if getattr(self.session,'reader_ending',None) is not None:
+                # Failed during reader handoff. Its scheduled close returns to setup.
+                self.ui.status.set(reader_end_message(*self.session.reader_ending))
+                self.update_controls()
+                return False
             self.record('recommendation_session_started',session=self.session.state.session,run=str(self.session.run))
             if not self.debug_logs:
                 from start_sound import play_start_sound
@@ -301,6 +490,55 @@ class DesktopApp:
             self.update_controls()
             return False
 
+    def _reader_allowed(self):
+        return getattr(self,'source_trial',False) or self.template.reader_enabled
+
+    def picker_label(self,template):
+        return template.short_label+'（测试版）' if getattr(self,'source_trial',False) else template.picker_label
+
+    @profile_action
+    def _load_source_previous(self):
+        self.profile_edited();self.previous=None
+        try:
+            candidate,bundle=self.source_store.load_pair()
+            self.source_expected_identity=candidate['identity'] if candidate else None
+            self.source_expected_bundle=bundle['identity'] if bundle else None
+            if candidate:self.ui.set_text(candidate['source_text'])
+            keys=bundle['keys'] if bundle else {skill:'' for skill in self.template.skills}
+            buttons,conflicts=self.template.collapse_keys(keys)
+            for skill,value in buttons.items():self.ui.key_vars[skill].set(value)
+            self.previous=bundle
+            self.ui.status.set('已载入测试配置，请重新核对SIMC。' if candidate else '双职业接线测试版：请导入SIMC。')
+            if conflicts:self.ui.status.set('两种形态的按键不同，请重新填写共用按键；原记录保留。')
+        except Exception as exc:
+            self.ui.status.set('测试记录未载入，原文件保留：'+str(exc))
+        self.update_controls()
+
+    @profile_action
+    def _save_source_setup(self,keys):
+        from strict_runtime_profile import build_source_trial_bundle
+        if not self.preview or not self.preview.get('ready') or 'candidate' not in self.preview:
+            raise ValueError('请先核对当前SIMC。')
+        candidate=self.preview['candidate']
+        if candidate['source_text']!=self.ui.get_text():raise ValueError('SIMC已修改，请重新核对。')
+        previous=self.source_store.load_bundle()
+        mode=previous['mode'] if previous else 'auto'
+        bundle=build_source_trial_bundle(candidate,self.template.validate_keys(keys),mode,
+            rotation_policy_version=self.rotation_policy_version,
+            source_trial_preset=self.source_trial_preset,
+            source_context_policy=source_context_policy_from_metadata(self.policy))
+        # A fully revalidated, unchanged setup needs no write. Keep the final
+        # disk check below and the store's identity checks on every change.
+        if (previous==bundle and bundle['candidate_identity']==self.source_expected_identity
+                and bundle['identity']==self.source_expected_bundle):
+            saved=previous
+        else:
+            saved=self.source_store.save_bundle(bundle,self.source_expected_identity,self.source_expected_bundle)
+        if self.source_store.load_bundle()!=saved:raise ValueError('测试配置保存核对失败，原文件保留。')
+        self.source_expected_identity=saved['candidate_identity'];self.source_expected_bundle=saved['identity']
+        self.previous=saved
+        return saved
+
     def session_ended(self,session,report):
         self.record('recommendation_session_ended',session=session.state.session,run=str(session.run),
                     reportSaved=isinstance(report,dict))
@@ -311,8 +549,11 @@ class DesktopApp:
         if not self.closing:self.root.deiconify()
         self.ui.confirmed.set(False)
         self.ui.locator_status.set('已停止')
-        stopped=(report.get('workerStopped') or {}) if isinstance(report,dict) else {}
-        ending='30分钟测试已完成，已返回设置。' if stopped.get('reason')=='DURATION_COMPLETE' else '本次读取已停止。'
+        ending='本次读取已停止。'
+        if session.reader_ending is not None:
+            reason,error,banner,worker_reason=session.reader_ending
+            ending=('本次定时测试已完成。' if not error and 'DURATION_COMPLETE' in (reason,worker_reason)
+                    else reader_end_message(reason,error,banner,worker_reason))
         self.ui.status.set(ending+'SIMC和按键已保留，可通过“打开日志”查看本轮记录。')
         if isinstance(report,str):self.ui.status.set(report)
         self.update_controls()
@@ -344,6 +585,8 @@ class DesktopApp:
             self.minimum_revision=0
             self.update_controls()
             if self.closing:self.root.destroy()
+            elif self.pending_template is not None:
+                template=self.pending_template;self.pending_template=None;self._apply_template(template)
         if self.stop_after is None:finished()
 
     def shutdown_error(self,message):

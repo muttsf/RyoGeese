@@ -52,14 +52,14 @@ if(args.Contains("--offline-locator")||args.Contains("--offline-reader")) {
         var started=Stopwatch.GetTimestamp();var g=Locator.Find(module,image,w,h);
         var refg=f.GetProperty("geometry");
         if(Math.Abs(g.Scale-refg.GetProperty("scale").GetDouble())>1e-8 || Math.Abs(g.Left-refg.GetProperty("left").GetDouble())>1e-6 || Math.Abs(g.Top-refg.GetProperty("top").GetDouble())>1e-6)throw new InvalidOperationException("GPU_LOCATOR_GEOMETRY_DIFF:"+JsonSerializer.Serialize(g));
-        ReadResult? result=reader?.Read(image,w,h,g);
+        ReadResult? result=reader?.Read(image,w,h,g,null);
         ReadResult? roiResult=null;
         if(reader!=null) {
             int x=Math.Max(0,(int)Math.Floor(g.Left)-2),y=Math.Max(0,(int)Math.Floor(g.Top)-2);
             int cw=Math.Min(w-x,(int)Math.Ceiling(g.Left+578*g.Scale)+2-x),ch=Math.Min(h-y,(int)Math.Ceiling(g.Top+306*g.Scale)+2-y);
             using var gpuCrop=new DeviceBuffer(cw*ch*4);
             module.Run("crop_gpu",cw*ch*4,Cuda.Ptr(image.Pointer),(ulong)w,(ulong)h,(ulong)x,(ulong)y,(ulong)cw,(ulong)ch,Cuda.Ptr(gpuCrop.Pointer));
-            roiResult=reader.Read(gpuCrop,cw,ch,g with{Left=g.Left-x,Top=g.Top-y});
+            roiResult=reader.Read(gpuCrop,cw,ch,g with{Left=g.Left-x,Top=g.Top-y},null);
             if(!result!.facts.SequenceEqual(roiResult.facts))throw new InvalidOperationException("GPU_CROP_FACTS_CHANGED");
         }
         phases.Add(Memory.Snapshot("after_read_"+f.GetProperty("id").GetInt32()));

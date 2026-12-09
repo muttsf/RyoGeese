@@ -1,21 +1,42 @@
 """Borderless dark recommendation display. No capture or decision policy."""
 import tkinter as tk
 from tkinter import font as tkfont
-from app_support import SKILLS
 from display_driver import DisplayDriver
 from spell_icons import SpellIcons
 
 BG='#0d0a14';FG='#f5efff';MUTED='#b6a9c8';LINE='#443350';INSET='#241a32';PURPLE='#ddc6f5';SOFT='#3b294e'
 PRIMARY='#7548a5';PRIMARY_HOVER='#8a59bd';PRIMARY_EDGE='#b189d4'
 OPACITY=.90
+SINGLE_BOLT='#ffe455'
+STALE='#ffc36a'
+
+def _paint_emphasis(window):
+    hint = getattr(window,'single_bolt_hint',False) and not window.delayed
+    color = STALE if window.delayed else FG
+    suffix = ' · 提示延迟，当前显示上一条' if window.delayed else ''
+    window.spec_label.configure(text=window.specialization_name+suffix,fg=color)
+    window.mini_key.configure(fg=color)
+    window.key.configure(fg=color)
+    window.icon.configure(highlightbackground=STALE if window.delayed else '#73518f')
+    caption = '上一条' if window.delayed else '只读一发' if hint else ''
+    for badge in window.hint_labels:
+        if caption:
+            badge.configure(text=caption,fg=STALE if window.delayed else SINGLE_BOLT)
+            badge.place(relx=.5,rely=1,anchor='s')
+        else:
+            badge.place_forget()
+
 class RecommendationWindow:
-    def __init__(self,root,state,worker,topmost=True,preview=False,on_locate=None,on_config=None,on_keys=None,on_close=None,specialization_name='暗牧'):
+    def __init__(self,root,state,worker,topmost=True,preview=False,on_locate=None,on_config=None,on_keys=None,on_close=None,specialization_name='暗牧',template_id='priest.shadow.voidweaver.single'):
         self.root=root;self.state=state;self.worker=worker
         self.mode='standard';self.normal_geometry='600x280+120+120';self.drag=None
         self.on_close=on_close
         self.location_complete=False
+        self.specialization_name=specialization_name
+        self.delayed=False
+        self.single_bolt_hint=False
         self.preview=preview
-        self.icons=SpellIcons(root)
+        self.icons=SpellIcons(root,template_id=template_id)
         self.skill_font=tkfont.Font(root,family='Microsoft YaHei UI',size=-34,weight='bold')
         self.key_font=tkfont.Font(root,family='Segoe UI',size=-38,weight='bold')
         self.mini_font=tkfont.Font(root,family='Segoe UI',size=38)
@@ -39,9 +60,10 @@ class RecommendationWindow:
         self.mode_button.grid(row=0,column=2)
         main=tk.Frame(self.normal,bg=BG,pady=18);main.grid(row=1,column=0,sticky='nsew')
         main.columnconfigure(1,weight=1)
+        border=3 if template_id=='warlock.demonology.diabolist.single' else 1
         self.icon=tk.Label(main,image=self.icons.get(None,96),width=96,height=96,bg=INSET,bd=0,
-            highlightbackground='#73518f',highlightthickness=1)
-        self.icon.grid(row=0,column=0,padx=(0,20),sticky='nw')
+            highlightbackground='#73518f',highlightthickness=border)
+        self.icon.grid(row=0,column=0,padx=(0,22-2*border),sticky='nw')
         current=tk.Frame(main,bg=BG);current.grid(row=0,column=1,sticky='nsew')
         current.columnconfigure(0,weight=1);current.rowconfigure(1,weight=1);current.rowconfigure(2,weight=1)
         self.loading=tk.Label(current,text='载入中',font=('Microsoft YaHei UI',14),bg=BG,fg=MUTED,padx=0,bd=0)
@@ -75,16 +97,23 @@ class RecommendationWindow:
             widget.bind('<B1-Motion>',self._drag_move)
         self.mini=tk.Frame(root,bg=BG)
         self.mini_key=tk.Label(self.mini,text='',font=self.mini_font,bg=BG,fg=FG)
-        self.mini_key.pack(fill='both',expand=True)
-        self.mini_key.bind('<Double-Button-1>',lambda event:self.set_mode('standard'))
-        self.mini_key.bind('<ButtonPress-1>',self._drag_start)
-        self.mini_key.bind('<B1-Motion>',self._drag_move)
+        self.hint_labels = [tk.Label(parent,bg=BG,fg=SINGLE_BOLT,bd=0,padx=3,pady=0,
+                                     font=('Microsoft YaHei UI',size,'bold'))
+                            for parent,size in ((self.icon,-20),(self.mini,-17))]
+        self.mini_hint_height=self.hint_labels[1].winfo_reqheight()
+        # Reserve the caption space in every state so a new hint cannot move the key.
+        self.mini_key.pack(fill='both',expand=True,pady=(0,self.mini_hint_height))
+        for widget in (*self.hint_labels,self.mini,self.mini_key):
+            widget.bind('<ButtonPress-1>',self._drag_start)
+            widget.bind('<B1-Motion>',self._drag_move)
         root.bind('<Escape>',lambda event:self.set_mode('standard') if self.mode=='mini' else None)
         root.bind('<Alt-F4>',lambda event:self.close())
         self.menu=tk.Menu(root,tearoff=0)
         self.menu.add_command(label='返回标准',command=lambda:self.set_mode('standard'))
         self.menu.add_command(label='停止并关闭',command=self.close)
-        self.mini_key.bind('<Button-3>',lambda e:self.menu.tk_popup(e.x_root,e.y_root))
+        for widget in (self.mini,self.mini_key,self.hint_labels[1]):
+            widget.bind('<Double-Button-1>',lambda event:self.set_mode('standard'))
+            widget.bind('<Button-3>',lambda e:self.menu.tk_popup(e.x_root,e.y_root))
         self.driver=DisplayDriver(root,state,worker,self.render,interval_ms=10)
         root.protocol('WM_DELETE_WINDOW',self.close)
         self.render(state.view())
@@ -111,6 +140,13 @@ class RecommendationWindow:
         self.mode=mode
         self.render(self.state.view())
 
+    def show_delivery_age(self,received_ns,now_ns):
+        # Diagnostic only. Identical skills from fresh observations are fresh.
+        delayed=received_ns>0 and now_ns-received_ns>=2_000_000_000
+        if delayed==self.delayed:return
+        self.delayed=delayed
+        _paint_emphasis(self)
+
     def toggle_burst(self):
         self.state.request_mode('hold' if self.state.mode=='auto' else 'auto')
         self.render(self.state.view())
@@ -121,8 +157,11 @@ class RecommendationWindow:
 
     def render(self,view):
         self.last_rendered_view=view
+        if getattr(view,'single_bolt_hint',False)!=getattr(self,'single_bolt_hint',False):
+            self.single_bolt_hint=view.single_bolt_hint
+            _paint_emphasis(self)
         if view.details_json is None and not view.stopped:
-            self.loading.configure(text='完成' if self.location_complete else '载入中')
+            self.loading.configure(text='读取中，等待推荐' if self.location_complete else '载入中')
             self.loading.grid(row=0,column=0,sticky='w',pady=(0,4))
         else:self.loading.grid_remove()
         if view.requested_mode=='hold':
@@ -141,11 +180,11 @@ class RecommendationWindow:
         face=self.mini_font
         if text!=self.last_mini_text:
             size=38;face.configure(size=size)
-            while size>10 and (face.measure(text)>96 or face.metrics('linespace')>72):
+            while size>10 and (face.measure(text)>96 or face.metrics('linespace')>88-self.mini_hint_height-6):
                 size-=1;face.configure(size=size)
             self.last_mini_text=text
         if self.mode=='mini':
-            width=max(104,face.measure(text)+16);height=max(88,face.metrics('linespace')+16)
+            width=max(104,face.measure(text)+16);height=max(88,face.metrics('linespace')+self.mini_hint_height+6)
             if self.root.winfo_width()!=width or self.root.winfo_height()!=height:self.root.geometry(f'{width}x{height}')
         else:
             self.root.minsize(max(560,self.normal.winfo_reqwidth()),max(270,self.normal.winfo_reqheight()))

@@ -4,7 +4,10 @@ from dataclasses import dataclass
 import copy
 import hashlib
 import json
-from runtime_access import load_runtime
+if __package__:
+    from .runtime_access import load_runtime
+else:
+    from runtime_access import load_runtime
 
 @dataclass(frozen=True)
 class AppliedProfile:

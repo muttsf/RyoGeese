@@ -1,4 +1,4 @@
-Portable build workflow — RyoGeese 0.1.0-beta.4
+Portable build workflow — RyoGeese 0.1.0-beta.5
 
 The app/ directory contains Python source, frozen configuration/reference data,
 the OCR model, visual supervision, and the shipped CUDA source/PTX. native/
@@ -11,7 +11,7 @@ the owned reader additional permission. Third-party terms are unchanged.
 
 1. Prepare dependencies
 Provide a clean directory containing the exact runtime/ and reader/bin/ files
-listed in DEPENDENCIES.json. An unchanged earlier RyoGeese installation can supply
+listed in DEPENDENCIES.json. An installation of the matching release can supply
 these dependencies. The builder does not copy its user configuration or logs.
 No automatic upstream downloader is implemented. Arbitrary newer packages will
 be rejected by the hash checks and need a separate reviewed dependency update.

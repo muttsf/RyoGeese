@@ -53,6 +53,59 @@
           "spellId": 15407
         }
       }
+    },
+    "warlock.demonology.diabolist.single": {
+      "label": "恶魔术",
+      "skills": {
+        "power_siphon": {
+          "label": "能量虹吸",
+          "spellId": 264130
+        },
+        "hand_of_guldan": {
+          "label": "古尔丹之手",
+          "spellId": 105174
+        },
+        "grimoire_imp_lord": {
+          "label": "魔典：小鬼领主",
+          "spellId": 1276452
+        },
+        "grimoire_fel_ravager": {
+          "label": "魔典：邪能蹂躏者",
+          "spellId": 1276467
+        },
+        "summon_doomguard": {
+          "label": "召唤末日守卫",
+          "spellId": 1276672
+        },
+        "call_dreadstalkers": {
+          "label": "召唤恐惧猎犬",
+          "spellId": 104316
+        },
+        "summon_demonic_tyrant": {
+          "label": "召唤恶魔暴君",
+          "spellId": 265187
+        },
+        "implosion": {
+          "label": "内爆",
+          "spellId": 196277
+        },
+        "ruination": {
+          "label": "陨灭",
+          "spellId": 434635
+        },
+        "infernal_bolt": {
+          "label": "狱火箭",
+          "spellId": 434506
+        },
+        "demonbolt": {
+          "label": "恶魔之箭",
+          "spellId": 264178
+        },
+        "shadow_bolt": {
+          "label": "暗影箭",
+          "spellId": 686
+        }
+      }
     }
   },
   "pack": {

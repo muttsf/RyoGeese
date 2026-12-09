@@ -3,8 +3,10 @@ import json,re
 from pathlib import Path
 
 PRIVATE_FOLDERS={'user_data','userdata','logs','sessions','__pycache__'}
-PRIVATE_FILES={'current.json','current_profile.json','keybindings.json','startup-memory.json'}
-PRIVATE_SCHEMAS={'startup-memory/1','shadow_priest_startup_profile/1','shadow_priest_keybindings/1'}
+PRIVATE_FILES={'current.json','current_profile.json','keybindings.json','startup-memory.json',
+               'shadow.strict-candidate.json','demonology.strict-candidate.json'}
+PRIVATE_SCHEMAS={'startup-memory/1','shadow_priest_startup_profile/1','shadow_priest_keybindings/1',
+                 'strict_candidate_store/1','strict_candidate_store/2','strict_profile_candidate/2'}
 REFERENCES={'foundation/simc_runtime/current_profile.json':'shadow_priest_mechanism_profile/1'}
 TEXT_TYPES={'.txt','.md','.py','.json','.simc'}
 ACTOR=re.compile(r'^\s*(?:priest|warlock|hunter|mage|rogue|warrior|paladin|shaman|druid|monk|demon_hunter|death_knight|evoker)\s*=',re.M)
@@ -14,8 +16,9 @@ def _contains_saved_state(value):
     if isinstance(value,dict):
         schema=value.get('schema')
         if isinstance(schema,str) and schema in PRIVATE_SCHEMAS:return True
-        source=value.get('sourceText')
-        if isinstance(source,str) and source.strip():return True
+        for key in ('sourceText','source_text'):
+            source=value.get(key)
+            if isinstance(source,str) and source.strip():return True
         return any(_contains_saved_state(v) for v in value.values())
     if isinstance(value,list):return any(_contains_saved_state(v) for v in value)
     return False

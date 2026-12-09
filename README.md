@@ -4,23 +4,23 @@
 
 [English](#english)
 
-由手电加鞭制作的免费开源早期测试版。通过视觉识别读取独立Dash插件显示的信息，在本机给出技能推荐。本工具的初衷是代替魔兽世界本应好用的推荐技能，只可惜官方的推荐技能不好用，所以开发者希望代替官方的推荐技能，希望任何玩家都可以无痛使用更智能的一键宏输出。作者认为尤其适合在团本中使用，而且工具支持暂缓爆发功能，非常适合留爆发对于某阶段某对象使用。目前支持魔兽世界正式服12.1.5、暗牧以虚空编织者为主的纯单体循环，其他职业尚未实现，项目完成度提高后会尽快更新恶魔术等其他职业。
+由手电加鞭制作的免费开源早期测试版。通过视觉识别读取独立Dash插件显示的信息，在本机给出技能推荐。本工具的初衷是代替魔兽世界本应好用的推荐技能，只可惜官方的推荐技能不好用，所以开发者希望代替官方的推荐技能，希望任何玩家都可以无痛使用更智能的一键宏输出。作者认为尤其适合在团本中使用，而且工具支持暂缓爆发功能，非常适合留爆发对于某阶段某对象使用。本版支持暗牧（虚空编织者）与恶魔术（恶魔使徒）的首领单目标循环。
 
 当前版本提供技能与按键提示，实际施放由玩家操作。
 
-**[下载软件](https://github.com/muttsf/RyoGeese/releases) · [安装配套插件](https://github.com/muttsf/RyoGeese-Dash) · [反馈问题](https://github.com/muttsf/RyoGeese/issues)**
+**[下载软件](https://github.com/muttsf/RyoGeese/releases) · [安装配套插件](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.5/RyoGeese-Dash-dev19.zip) · [反馈问题](https://github.com/muttsf/RyoGeese/issues)**
 
-当前版本：**0.1.0-beta.4 测试版**。
+当前测试版 **0.1.0-beta.5**。支持正式服 12.1.5、12.1.7 的已适配角色导出，实测版本 12.1.7.71319。
 
 喜欢这个项目的话，欢迎点个 **Star**，也欢迎通过 Issues 和 PR 一起改进。
 
 ## 循环来源与测试重点
 
-内置循环参考 [SimulationCraft（SIMC）](https://github.com/simulationcraft/simc) 的暗牧单体技能优先级与机制资料，再结合 Dash 能显示、软件能识别的信息，整理为本机运行的循环实现。当前实现包含简化与近似，不是在后台运行完整 SIMC 模拟器，也不宣称所有场景与 SIMC 完全等价。当前参考资料固定在 [SIMC 提交 `3dcabb9`](https://github.com/simulationcraft/simc/tree/3dcabb94dd32f786786c67541dfd10db9f39e43b)。
+单体循环参考 SimulationCraft 的优先级，再按 Dash 当次画面能提供的技能、资源和增益状态做决策。12.1.7 的训练假人对照使用玩家自己的天赋和装备。[SimC 对照版本](https://github.com/simulationcraft/simc/tree/b89849b9d6e8607f2e46528d11315661ddec1890)
 
-导入你自己的 SIMC，是为了核对专精、天赋、装备和套装，并配置已支持的内置规则，不是导入一套新的循环。软件不绑定作者的角色、同一套装备或按键；循环由维护者更新、验证后，随软件版本发布。
+导入你自己的 SIMC，是为了核对专精、天赋、装备和套装，并配置已支持的内置规则，不是导入一套新的循环。循环由维护者验证后随软件发布，玩家可以使用自己的角色、装备和按键。
 
-目前已支持虚空编织者的主要技能及多项常用天赋组合；其他英雄树和部分未适配分支仍不支持，具体以导入核对结果为准。**能够载入不代表每个天赋细节都已验证完善。**
+暗牧根据狂乱、持续伤害与冷却选择下一招。恶魔术根据灵魂碎片、魔典替换状态、暴君冷却和小鬼数量给出提示。两者均从 SIMC 导出识别套装。此版的木桩实测使用无套装角色，具体天赋支持情况以导入结果为准。
 
 这是早期测试版，希望使用者重点测试和评估循环是否好用：
 
@@ -35,7 +35,7 @@
 第一次使用，需要分别安装**桌面软件**和**游戏插件**。
 
 1. 打开[软件下载页](https://github.com/muttsf/RyoGeese/releases)，在附件 **Assets** 中下载名称以 **`x64-Setup.exe`** 结尾的安装包，运行并完成安装。普通用户不需要下载源码 ZIP。
-2. 按照 [RyoGeese-Dash 的安装说明](https://github.com/muttsf/RyoGeese-Dash#安装插件)，把插件放入游戏的 `Interface/AddOns` 目录。
+2. 从同一次发布下载配套的 [Dash dev19](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.5/RyoGeese-Dash-dev19.zip)，将压缩包中的 `MindBlastBox01` 文件夹放进正式服 `_retail_/Interface/AddOns/`。更新旧版插件后重新进入游戏。
 3. 进入游戏并启用 Dash，确认插件面板完整可见；打开 RyoGeese。也可以双击软件安装目录中的 **`点我启动.exe`**。
 
 软件安装包不包含游戏插件，两者分别更新。当前软件测试版**未作数字签名**；请从本项目发布页下载，页面同时提供源码和 `SHA256SUMS.txt` 校验文件。
@@ -46,7 +46,7 @@
 
 | 步骤 | 操作 |
 | --- | --- |
-| **1 · 导入 SIMC** | 在游戏中使用 SimulationCraft 插件输入 `/simc`，复制当前角色的完整导出。点击软件的“导入SIMC”，粘贴并确认。软件会核对职业、天赋和装备，并载入已支持的循环。 |
+| **1 · 导入 SIMC** | 在游戏中使用 SimulationCraft 插件输入 `/simc`，复制当前角色的完整导出。在软件顶部选择暗牧或恶魔术，点击“导入SIMC”，粘贴并确认。软件会核对职业、天赋和装备，并载入已支持的循环。 |
 | **2 · 定位插件** | 保持游戏和 Dash 面板完整可见，点击“定位插件”，等待显示完成。 |
 | **3 · 技能定位** | 点击“设置技能按键”，填写你实际使用的技能按键，例如 `1`、`E`、`Shift+1`。按键可以部分填写，也可以全部留空；打开过设置即可继续。 |
 | **4 · 开始** | 勾选“确认配置，准备开始”，点击“开始推荐”。首次载入需要等待，完成后会出现推荐小窗。 |
@@ -61,9 +61,9 @@ SIMC 导出需要安装独立的 [SimulationCraft 游戏插件](https://github.c
 - **重新定位**：移动插件或调整面板大小、字号后，点击此按钮重新定位。
 - **退出**：关闭推荐小窗并结束本次推荐。
 
-本版功能：每500毫秒安排取图，识别串行处理，显示当前技能建议。后续会考虑提升至300毫秒左右的版本，减少玩家使用读条技能后的空转等待。
+两专精都每 500 毫秒安排一次取图。玩家在游戏中排队的下一次按键不会出现在当前画面里，连续按键时要给资源和冷却留出结算时间。
 
-实际取图间隔与处理耗时会受电脑负载影响。300毫秒属于后续优化计划，当前只显示第一推荐，没有下一招预测。
+恶魔术在 2 碎片读狱火箭，以及自动爆发、暴君就绪时以 4 碎片读暗影箭，会在技能旁显示「只读一发」。黄字提醒连按风险，技能优先级照常计算。
 
 ## 可选：导入技能图标
 
@@ -77,7 +77,7 @@ SIMC 导出需要安装独立的 [SimulationCraft 游戏插件](https://github.c
 
 | 项目 | 当前范围 |
 | --- | --- |
-| 游戏 | 正式服 **12.1.5**，90 级，已适配的暗牧天赋；导入时会检查支持情况。 |
+| 游戏 | 正式服 **12.1.5 或 12.1.7**，90 级暗牧或恶魔术，支持情况由导入检查确定。 |
 | 系统与显卡实测 | **Windows 11 + NVIDIA RTX 5080**。 |
 | 其他 NVIDIA 显卡 | **RTX 30 系及以上为理论兼容目标**，没有逐型号实机验证。 |
 | AMD | AMD CPU 可以使用；**AMD 显卡暂不支持**。 |
@@ -106,7 +106,7 @@ SIMC 导出需要安装独立的 [SimulationCraft 游戏插件](https://github.c
 <details>
 <summary>查看本机数据保存位置</summary>
 
-- SIMC 与按键：`%LOCALAPPDATA%\AiHekili\startup\current.json`（沿用旧路径，兼容已有记录）。
+- 两专精的 SIMC 与按键：`%LOCALAPPDATA%\AiHekili\startup\source_trial\`。
 - 报错与推荐日志：`%LOCALAPPDATA%\RyoGeese\logs`。
 - 导入的图标：`%LOCALAPPDATA%\RyoGeese\icons`。
 
@@ -131,23 +131,23 @@ SIMC 导出需要安装独立的 [SimulationCraft 游戏插件](https://github.c
 
 [返回中文 / Back to Chinese](#ryogeese)
 
-A free, open-source early test release created by **手电加鞭**. It uses visual recognition to read information displayed by the separate Dash addon and provides ability recommendations locally on your computer. The project aims to replace World of Warcraft's built-in ability recommendations, which the author feels should have been useful but fall short in practice. The developer hopes to help any player use a smarter one-button macro-based damage rotation with minimal friction. The author considers the tool particularly suitable for raids: its **Hold Burst** feature lets you save burst cooldowns for a particular phase or target. The current release supports **Retail 12.1.5 · Shadow Priest · a pure single-target rotation focused on Voidweaver**. Other specializations are not yet implemented; Demonology Warlock and others are planned as the project matures.
+RyoGeese is a free, open-source desktop tool by **手电加鞭**. It reads the separate Dash addon on screen and recommends one ability and keybind at a time. This release covers Voidweaver Shadow Priest and Diabolist Demonology Warlock on a single boss target.
 
 The current version displays ability and keybind suggestions; players cast the abilities themselves.
 
-**[Download desktop app](https://github.com/muttsf/RyoGeese/releases) · [Install companion addon](https://github.com/muttsf/RyoGeese-Dash#english) · [Report an issue](https://github.com/muttsf/RyoGeese/issues)**
+**[Download desktop app](https://github.com/muttsf/RyoGeese/releases) · [Install companion addon](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.5/RyoGeese-Dash-dev19.zip) · [Report an issue](https://github.com/muttsf/RyoGeese/issues)**
 
-Current release: **0.1.0-beta.4 test version**.
+Current test release **0.1.0-beta.5**. Supported profile families are retail 12.1.5 and 12.1.7. The two training-dummy recordings used 12.1.7.71319.
 
 If you like this project, please consider giving it a **Star**. Issues and pull requests are welcome.
 
 ### Rotation sources and testing priorities
 
-The built-in rotation is based on [SimulationCraft (SIMC)](https://github.com/simulationcraft/simc)'s Shadow Priest single-target priorities and mechanic data, adapted into a local implementation for the information available through Dash and the project's visual recognition. It contains simplifications and approximations; it does not run the full SIMC simulator or promise identical results in every situation. The current reference data is pinned to [SIMC commit `3dcabb9`](https://github.com/simulationcraft/simc/tree/3dcabb94dd32f786786c67541dfd10db9f39e43b).
+The two single-target priorities adapt SimulationCraft to the cooldowns, buffs and resources visible in Dash. Dummy comparisons use a matching character profile and fight duration. [SimulationCraft reference](https://github.com/simulationcraft/simc/tree/b89849b9d6e8607f2e46528d11315661ddec1890)
 
 Your SIMC export is used to check your specialization, talents, equipment, and set bonuses, and to configure the supported built-in rules. It is not a separate imported rotation. The software is not tied to the author's character, exact equipment, or keybinds. Maintainers update and validate the rotation, then distribute it with new software releases.
 
-The current implementation supports Voidweaver's core abilities and several common talent variations. Other hero trees and some unimplemented branches remain unsupported; the import check determines whether a profile can be used. **Support for a profile does not mean every talent interaction has been fully validated.**
+The supported hero trees are Voidweaver and Diabolist. Import checks the character and detects equipped set bonuses. The two live dummy runs used characters without a set bonus.
 
 This is an early test release. Please focus feedback on whether the rotation is useful in practice:
 
@@ -162,7 +162,7 @@ When reporting a problem, include your talent setup, the approximate time, and t
 First-time users need to install both the **desktop app** and the **game addon** separately.
 
 1. Open the [download page](https://github.com/muttsf/RyoGeese/releases). Under **Assets**, download the installer whose name ends in **`x64-Setup.exe`**, run it, and finish installation. Players do not need the source ZIP.
-2. Follow the [Dash installation guide](https://github.com/muttsf/RyoGeese-Dash#english) to put the addon in your game's `Interface/AddOns` directory.
+2. Download the matching [Dash dev19 addon](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.5/RyoGeese-Dash-dev19.zip) and extract the `MindBlastBox01` folder into `_retail_/Interface/AddOns/`. Restart the game after replacing an older addon.
 3. Launch the game, enable Dash, and keep its entire panel visible. Open RyoGeese, or double-click **`点我启动.exe`** in the application's installation folder.
 
 The app installer does not contain the addon; they are updated separately. The current test release is **not digitally signed**. Download it from this project's release page, which also provides the corresponding source and `SHA256SUMS.txt`.
@@ -173,7 +173,7 @@ Follow the four cards from top to bottom. Completing a step unlocks the next one
 
 | Step | Action |
 | --- | --- |
-| **1 · Import SIMC** | In the game, use the SimulationCraft addon and enter `/simc`. Copy your current character's full export. In RyoGeese, click “导入SIMC”, paste it, and confirm. The app checks your specialization, talents, and equipment and loads a supported rotation. |
+| **1 · Import SIMC** | In the game, use the SimulationCraft addon and enter `/simc`. Copy your current character's full export. In RyoGeese, select your specialization at the top and click “导入SIMC”, paste it, and confirm. The app checks your specialization, talents, and equipment and loads a supported rotation. |
 | **2 · Locate Dash** | Keep the game and entire Dash panel visible, click “定位插件”, and wait for completion. |
 | **3 · Set ability keys** | Click “设置技能按键” and enter the keys you actually use, such as `1`, `E`, or `Shift+1`. You may fill in some keys or leave them all blank; opening the settings is enough to continue. |
 | **4 · Start** | Check “确认配置，准备开始”, then click “开始推荐”. Allow time for the initial load; the recommendation window appears when ready. |
@@ -188,7 +188,7 @@ Exporting SIMC requires the separate [SimulationCraft game addon](https://github
 - **Relocate**: After moving Dash or changing its size or font size, click “重新定位”.
 - **Exit**: Click “退出” to close the recommendation window and end the current recommendation session.
 
-**Current behavior:** A capture is scheduled every **500 milliseconds**, recognition runs serially, and the current ability suggestion is displayed. A future version may reduce the capture interval to around **300 milliseconds** to reduce idle waiting after players use cast-time abilities. This is a future optimization plan. Actual capture intervals and processing time depend on system load. The current release shows only the first recommendation, without next-ability prediction.
+The reader samples every 500 ms. Queued player inputs can precede the next visual update. Demonology displays 「只读一发」 (cast once) for Infernal Bolt at two shards, and for Shadow Bolt at four shards when automatic burst is on and Tyrant is ready.
 
 ### Optional ability icons
 
@@ -202,7 +202,7 @@ A pack may contain icons for multiple specializations; that does not mean their 
 
 | Item | Current scope |
 | --- | --- |
-| Game | **Retail 12.1.5**, level 90, with supported Shadow Priest talents. Compatibility is checked during import. |
+| Game | Retail **12.1.5 or 12.1.7**, level 90, with a supported Shadow Priest or Demonology Warlock build. |
 | Tested system and GPU | **Windows 11 + NVIDIA RTX 5080**. |
 | Other NVIDIA GPUs | **RTX 30 series and newer are theoretical compatibility targets**, without testing on every model. |
 | AMD | AMD CPUs can be used. **AMD GPUs are not currently supported.** |
@@ -229,7 +229,7 @@ Logs are rotated, and old closed log files are cleaned up with a target of appro
 <details>
 <summary>Local data locations</summary>
 
-- SIMC and keybinds: `%LOCALAPPDATA%\AiHekili\startup\current.json` (the legacy path is retained for compatibility).
+- SIMC and keybinds for each specialization: `%LOCALAPPDATA%\AiHekili\startup\source_trial\`.
 - Error and recommendation logs: `%LOCALAPPDATA%\RyoGeese\logs`.
 - Imported icons: `%LOCALAPPDATA%\RyoGeese\icons`.
 

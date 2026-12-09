@@ -79,9 +79,16 @@
     },
     {
       "copy": {
+        "path": "foundation/simc_runtime/simc_export_version.py",
+        "bytes": 754,
+        "sha256": "fb66c70cdd3e0c5f57d61fee59929880a57021e6d982af0ef448d5e806aa879f"
+      }
+    },
+    {
+      "copy": {
         "path": "foundation/simc_runtime/simc_import.py",
-        "bytes": 14447,
-        "sha256": "e768c2c5001463fb102c589fb763b7fc76815cf61896a4a22b228fd029de065a"
+        "bytes": 14721,
+        "sha256": "3cd7041ed8a0c26cb2de9e5752ddb1afd5fa30859d34a3cfb469b9959dc63744"
       }
     },
     {
@@ -115,8 +122,8 @@
     {
       "copy": {
         "path": "foundation/simc_runtime/talent_model.py",
-        "bytes": 5408,
-        "sha256": "b6377a136f1e51ef319a92a70cd477d1f7c8c6028be169c3b4f4300fa52291ba"
+        "bytes": 5573,
+        "sha256": "c86ac9a64f322dff0ffdbb733045458f827327d293c168777c1876dc9da08d73"
       }
     }
   ]

@@ -1,7 +1,9 @@
 """Reuse pinned v12 supervision. Construction/import never starts capture."""
 import importlib.util,sys,os,tkinter as tk
+from copy import deepcopy
 from pathlib import Path
 from app_support import ROOT
+from reader_profile import require_runtime_profile
 
 from package_paths import READER_ROOT,DOTNET
 GPU_ROOT=READER_ROOT
@@ -16,7 +18,12 @@ native.WORKER=GPU_ROOT/'bin/GpuDash.dll'
 native.DOTNET=DOTNET
 
 class VisualBackend:
-    def __init__(self,root):
+    def __init__(self,root,*,reader_binding=None,source_reader_trial=None):
+        if reader_binding is None and source_reader_trial is not None:
+            raise ValueError('SOURCE_READER_TRIAL_BINDING_REQUIRED')
+        self.reader_binding=(None if reader_binding is None else
+                             require_runtime_profile(reader_binding,source_reader_trial))
+        self.source_reader_trial=deepcopy(source_reader_trial)
         self.diagnostics=getattr(root._root(),'diagnostics',None)
         diagnostics=self.diagnostics
         owner=self;self.streaming=False
@@ -26,7 +33,8 @@ class VisualBackend:
                 # Bind this session to the packaged reader and its own assets.
                 ready=dict(ready,candidateRoot=str(GPU_ROOT))
                 super().launch(interval,seconds,ready)
-                if owner.streaming:owner.begin_recommendations()
+                if owner.streaming and self.proc is not None and not self.receiver_error:
+                    owner.begin_recommendations()
                 if diagnostics:
                     if self.proc is not None:diagnostics.set_reader(self.proc,self.run)
                     else:diagnostics.event('reader_launch_failed',reason=self.receiver_error)
@@ -34,7 +42,9 @@ class VisualBackend:
         self.temp_root=Path(os.environ['LOCALAPPDATA'])/'RyoGeese/reader_tmp'
         self.panel=Panel(self.hidden,detailed_logs=self.debug_logs,
             event_sink=None if diagnostics is None else diagnostics.event,
-            run_parent=None if self.debug_logs else self.temp_root)
+            run_parent=None if self.debug_logs else self.temp_root,reader_binding=self.reader_binding,
+            source_reader_trial=self.source_reader_trial)
+        self.panel.headless=True
         self.hidden.withdraw();self.requested=False;self.temp_cleaned=False
         self.aborting=False;self.abort_reason=None
         self.exit_logged=False
@@ -56,8 +66,12 @@ class VisualBackend:
         return p,reason,terminal,failed,self.panel.banner.get()
 
     def begin_recommendations(self):
+        if self.panel.preflight is not None:
+            self.streaming=True
+            return
         self.panel.state.begin();self.streaming=True
-        self.panel.send(dict(command='begin_recommendations'))
+        if not self.panel.send(dict(command='begin_recommendations')):
+            raise RuntimeError('READER_COMMAND_FAILED:begin_recommendations')
 
     def relocate(self):
         self.panel.relocate()

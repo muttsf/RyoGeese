@@ -1,9 +1,8 @@
 """Compact equal setup cards; dialogs edit data, DesktopApp retains the rules."""
 import tkinter as tk
 from tkinter import ttk
-from keybindings import BUTTONS,expand_buttons
 from setup_dialogs import SimcDialog,KeyMappingDialog
-from templates import select_template
+from templates import select_template,AVAILABLE
 
 BG='#f4f4f4';CARD='#ffffff';FG='#171717';MUTED='#666666';LINE='#d0d0d0'
 LOCKED_BG='#e3e3e3';LOCKED_FG='#999999'
@@ -11,10 +10,10 @@ LOCKED_BG='#e3e3e3';LOCKED_FG='#999999'
 
 class MainWindow:
     def __init__(self,root,owner,confirmation_sound=None):
-        self.root=root;self.owner=owner;self.confirmation_sound=confirmation_sound
+        self.root=root;self.owner=owner;self.confirmation_sound=confirmation_sound;self.template=owner.template
         self.source_text='';self.result_text='';self.simc_dialog=None;self.keys_dialog=None
         self.keys_visited=False;self.step_locks=None
-        root.title('RyoGeese');root.overrideredirect(False);root.resizable(True,True)
+        root.title('RyoGeese · 双职业测试版' if getattr(owner,'source_trial',False) else 'RyoGeese');root.overrideredirect(False);root.resizable(True,True)
         root.geometry('960x780');root.minsize(820,720);root.configure(bg=BG)
         style=ttk.Style(root);style.theme_use('clam')
         style.configure('TFrame',background=CARD);style.configure('Page.TFrame',background=BG)
@@ -40,9 +39,12 @@ class MainWindow:
         self.outer.columnconfigure(0,weight=1);self.outer.rowconfigure(1,weight=1)
         header=ttk.Frame(self.outer,style='Page.TFrame');header.grid(row=0,column=0,sticky='ew',pady=(0,18));header.columnconfigure(0,weight=1)
         ttk.Label(header,text='RyoGeese',style='Page.TLabel',font=('Segoe UI',25,'bold')).grid(row=0,column=0,sticky='w')
-        self.icons_button=ttk.Button(header,text='导入图标包',command=self.open_icons);self.icons_button.grid(row=0,column=1,padx=(8,8))
-        self.manual_button=ttk.Button(header,text='使用说明',command=owner.open_manual);self.manual_button.grid(row=0,column=2,padx=(0,8))
-        self.logs_button=ttk.Button(header,text='打开日志',command=owner.open_logs);self.logs_button.grid(row=0,column=3)
+        self.template_var=tk.StringVar(value=self._picker_label(self.template))
+        self.template_picker=ttk.Combobox(header,textvariable=self.template_var,values=tuple(self._picker_label(t) for t in AVAILABLE),state='readonly',width=18)
+        self.template_picker.grid(row=0,column=1,padx=(8,8));self.template_picker.bind('<<ComboboxSelected>>',self._template_changed)
+        self.icons_button=ttk.Button(header,text='导入图标包',command=self.open_icons);self.icons_button.grid(row=0,column=2,padx=(8,8))
+        self.manual_button=ttk.Button(header,text='使用说明',command=owner.open_manual);self.manual_button.grid(row=0,column=3,padx=(0,8))
+        self.logs_button=ttk.Button(header,text='打开日志',command=owner.open_logs);self.logs_button.grid(row=0,column=4)
         cards=ttk.Frame(self.outer,style='Page.TFrame');cards.grid(row=1,column=0,sticky='nsew');cards.columnconfigure(0,weight=1)
         self.step_cards=[]
         titles=('1  导入 SIMC','2  定位插件','3  技能定位','4  开始')
@@ -64,7 +66,7 @@ class MainWindow:
         self.key_status=tk.StringVar(value='未设置')
         ttk.Label(bodies[2],textvariable=self.key_status,foreground=MUTED).grid(row=0,column=0,sticky='w')
         self.keys_button=ttk.Button(bodies[2],text='设置技能按键',command=self.open_keys);self.keys_button.grid(row=0,column=1,sticky='e')
-        self.key_vars={skill:tk.StringVar() for skill in BUTTONS}
+        self.key_vars={skill:tk.StringVar() for skill in self.template.button_spec()[0]}
         for value in self.key_vars.values():value.trace_add('write',self._keys_changed)
         self.confirmed=tk.BooleanVar(value=False)
         self.confirm_box=ttk.Checkbutton(bodies[3],text='确认配置，准备开始',variable=self.confirmed,command=self._confirmation_changed)
@@ -75,6 +77,24 @@ class MainWindow:
         self.status_label.grid(row=2,column=0,sticky='ew',pady=(2,0))
         self.apply_step_locks(False,False,False,False)
         root.protocol('WM_DELETE_WINDOW',owner.close)
+
+    def _picker_label(self,template):
+        label=getattr(self.owner,'picker_label',None)
+        return label(template) if label else template.picker_label
+
+    def set_template(self,template):
+        self.template=template;self.template_var.set(self._picker_label(template))
+        self.source_text='';self.result_text='';self.keys_visited=False
+        self.key_vars={skill:tk.StringVar(master=self.root) for skill in template.button_spec()[0]}
+        for value in self.key_vars.values():value.trace_add('write',self._keys_changed)
+        self.confirmed.set(False);self._keys_changed();self._source_status()
+
+    def _template_changed(self,event=None):
+        target=next((t for t in AVAILABLE if self._picker_label(t)==self.template_var.get()),None)
+        try:
+            if target is not None:self.owner.change_template(target.id)
+        except (OSError,ValueError,KeyError,TypeError) as exc:self.status.set('切换模板未完成：'+str(exc))
+        self.template_var.set(self._picker_label(self.owner.template))
 
     def get_text(self):return self.source_text
 
@@ -87,19 +107,26 @@ class MainWindow:
 
     def _source_status(self):
         checked=bool(getattr(self.owner,'preview',None) and self.owner.preview['ready'])
-        self.simc_status.set('已载入：'+select_template(self.source_text).short_label if checked else '待核对' if self.source_text else '未导入')
+        text='已载入：'+self._picker_label(select_template(self.source_text)) if checked else '待核对' if self.source_text else '未导入'
+        if checked and getattr(self.owner,'source_trial',False) and 'candidate' in self.owner.preview:
+            from strict_static import tier_summary
+            text+=' · '+tier_summary(self.owner.preview['candidate'])
+        self.simc_status.set(text)
 
     def import_simc(self,text):
         if len(text.encode('utf-8'))>262144:raise ValueError('内容过大，请只导入一个角色的SIMC。')
+        self.import_error=''
+        if getattr(self.owner,'source_trial',False):
+            return self.owner.check_profile(draft=text)
         self.set_text(text);self.owner.check_profile()
         return bool(getattr(self.owner,'preview',None) and self.owner.preview['ready'])
 
-    def get_keys(self):return expand_buttons({skill:value.get() for skill,value in self.key_vars.items()})
+    def get_keys(self):return self.template.expand_keys({skill:value.get() for skill,value in self.key_vars.items()})
 
     def _keys_changed(self,*args):
         self.keys_visited=False
         count=sum(bool(value.get().strip()) for value in self.key_vars.values())
-        self.key_status.set(f'已填写 {count}/{len(BUTTONS)}' if count else '未设置')
+        self.key_status.set(f'已填写 {count} 项（可留空）' if count else '未设置（可留空）')
         self.owner.keys_edited()
 
     def open_simc(self):
@@ -121,14 +148,17 @@ class MainWindow:
         self.owner.update_controls()
         return self.keys_dialog
 
-    def apply_step_locks(self,checked,located,valid_keys,busy):
-        if not (checked and located):self.keys_visited=False
-        keys_ready=checked and located and valid_keys and self.keys_visited
+    def apply_step_locks(self,checked,located,valid_keys,busy,setup_only=False):
+        can_set_keys=checked and (located or setup_only)
+        if not can_set_keys:self.keys_visited=False
+        keys_ready=can_set_keys and valid_keys and self.keys_visited
         if not keys_ready and self.confirmed.get():self.confirmed.set(False)
-        locks=(False,not checked,not (checked and located),not keys_ready)
+        if setup_only:self.confirmed.set(False)
+        locks=(False,not checked,not can_set_keys,not keys_ready or setup_only)
         if locks!=self.step_locks:
             self.step_locks=locks
             for card,locked in zip(self.step_cards,locks):self._shade_card(card,locked)
+        self.template_picker.configure(state='disabled' if busy else 'readonly')
         self.import_button.state(['disabled'] if busy else ['!disabled'])
         self.icons_button.state(['disabled'] if busy else ['!disabled'])
         self.keys_button.state(['disabled'] if busy or locks[2] else ['!disabled'])

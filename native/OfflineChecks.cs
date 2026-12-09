@@ -47,7 +47,7 @@ internal static class OfflineChecks
             byte[] bgra=File.ReadAllBytes(f.GetProperty("path").GetString()!);
             using var image=new DeviceBuffer(bgra.Length);image.Upload(bgra);
             var geometry=Locator.Find(kernels,image,w,h);
-            var result=reader.Read(image,w,h,geometry);
+            var result=reader.Read(image,w,h,geometry,null);
             for(int repeat=0;repeat<3;repeat++)samples.Save(kernels,image,w,h,result,f.GetProperty("id").GetInt32());
             Live.Emit(new{kind="SAVED_ZERO_RESULT",id=f.GetProperty("id").GetInt32(),geometry,result,gameCapture=false});
             var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;

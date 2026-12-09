@@ -8,13 +8,13 @@
     },
     {
       "path": "reader/bin/GpuDash.dll",
-      "bytes": 171008,
-      "sha256": "5c315ab9dae40b33a38bb938e7976703bb47b1124b932c3b556255254b766a85"
+      "bytes": 325120,
+      "sha256": "0a7965dfdec697a3d2fddf7f03978ce645755e176593ccbf8b4a36171fa61d34"
     },
     {
       "path": "reader/bin/GpuDash.runtimeconfig.json",
-      "bytes": 340,
-      "sha256": "28329cf08f6505e73806b17558b187c02f0c1c516fe47ebfb7a013d082aaa306"
+      "bytes": 360,
+      "sha256": "f55e8132bd44eea49df3b63cc7c57556606319723b0c2138f9ee209a0b643a0c"
     },
     {
       "path": "reader/bin/Microsoft.ML.OnnxRuntime.dll",

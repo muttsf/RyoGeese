@@ -7,6 +7,7 @@ from pathlib import Path
 from strict_talents import nodes_from_source,decode
 from talent_model import validate_profile,COMMIT,BUILD
 from configured_adapter import ConfiguredOfflineAdapter
+from simc_export_version import export_header
 
 ROOT=Path(__file__).resolve().parent
 EXPORT_RELEASE=BUILD.rsplit('.',1)[0]
@@ -16,7 +17,7 @@ SLOTS=('head','neck','shoulder','back','chest','wrist','hands','waist','legs','f
 TIER_SLOTS={'head':(1,),'shoulder':(3,),'chest':(5,20),'hands':(10,),'legs':(7,)}
 NAMES={'invoked_nightmare':'Invoked Nightmare','misery':'Misery','ancient_madness':'Ancient Madness',
     'improved_voidform':'Improved Voidform','devour_matter':'Devour Matter',
-    'distorted_reality':'Distorted Reality','mind_devourer':'Mind Devourer',
+    'distorted_reality':'Distorted Reality','minds_eye':"Mind's Eye",'mind_devourer':'Mind Devourer',
     'thought_harvester':'Thought Harvester','void_apparitions':'Void Apparitions',
     'maddening_tentacles':'Maddening Tentacles','deathspeaker':'Deathspeaker'}
 ACTORS={'priest','warrior','paladin','hunter','rogue','shaman','mage','warlock','monk',
@@ -74,11 +75,16 @@ class Importer:
             if 'level' in fields and fields['level']!='90':raise ImportError('当前资料按90级暗牧建立，请核对等级。')
         if len(set(versions))>1:
             raise ImportError('导出包含不同的游戏版本，请只导入一份当前角色的SIMC。')
-        if versions and versions[0].rsplit('.',1)[0]!=EXPORT_RELEASE:
-            raise ImportError('游戏资料版本不同。当前支持 '+EXPORT_RELEASE+'，请核对导出版本。')
-        if any(toc!=EXPORT_TOC for toc in tocs):
+        release = versions[0].rsplit('.', 1)[0] if versions else EXPORT_RELEASE
+        if release != EXPORT_RELEASE:
+            try:
+                export_header(text)
+            except ValueError as exc:
+                raise ImportError(str(exc)) from exc
+            warnings.append('已读取 '+release+' 导出，内置循环资料仍使用 '+BUILD+'。')
+        elif any(toc!=EXPORT_TOC for toc in tocs):
             raise ImportError('游戏接口版本不同。当前支持TOC '+EXPORT_TOC+'，请核对导出版本。')
-        if versions and versions[0]!=BUILD:
+        elif versions and versions[0]!=BUILD:
             warnings.append('同一'+EXPORT_RELEASE+'的构建号更新已接受；原始版本号保留，内置循环资料未自动更新。')
         if not versions:warnings.append('导出未提供游戏build；按内置资料版本核对天赋，未验证客户端版本。')
         talent=fields.get('talents','')
@@ -96,7 +102,7 @@ class Importer:
             raise ImportError('这套包含未适配的召唤物／灭优先级分支，暂不能应用。')
         ranks={key:(selected[name]['rank'] if name in selected else 0) for key,name in NAMES.items()}
         talents={k:(v if k=='void_apparitions' else bool(v)) for k,v in ranks.items()}
-        profile=validate_profile(dict(schema='shadow_priest_common_voidweaver_talents/1',hero='voidweaver',commit=COMMIT,build=BUILD,talents=talents))
+        profile=validate_profile(dict(schema='shadow_priest_common_voidweaver_talents/2',hero='voidweaver',commit=COMMIT,build=BUILD,talents=talents))
         if talents['mind_devourer']:warnings.append('免费癫触发未提供：本配置仍走普通有偿循环近似。')
         tier=self._tier(equipment,tier_override)
         if tier['otherActiveSets']:
@@ -114,7 +120,7 @@ class Importer:
             versionProvided=versions[0] if versions else None,header=header,
             talentProfile=profile,equipment=equipment,equipmentIdentity=equipment_identity,
             tier=tier,warnings=warnings,ready=tier['mode'] is not None,
-            summary=dict(hero='虚空编织者',ordinaryMadnessCost=50+5*talents['distorted_reality'],
+            summary=dict(hero='虚空编织者',ordinaryMadnessCost=50-5*talents['minds_eye']+5*talents['distorted_reality'],
                 DeathExecuteThresholdPercent=20+15*talents['deathspeaker'],
                 dotMode='大痛：独立维护痛' if talents['invoked_nightmare'] else '哀难：按触／触须机制维护',
                 priorityRetuned=False,liveFactsRead=False),ignoredDirectives=sorted(set(ignored)))

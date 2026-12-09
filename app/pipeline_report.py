@@ -13,9 +13,11 @@ def summarize(rows):
         compositorToDisplay=('nativeQpcNs','renderedQpcNs'),
         receivedToRecognized=('receivedQpcNs','recognizedQpcNs'),
         recognizedToAdmitted=('recognizedQpcNs','admittedQpcNs'),
-        decisionQueue=('admittedQpcNs','evaluationBeginQpcNs'),
-        decision=('evaluationBeginQpcNs','evaluationEndQpcNs'),
-        decisionToDisplay=('evaluationEndQpcNs','renderedQpcNs'))
+        admissionToQueue=('admittedQpcNs','workerEnqueuedQpcNs'),
+        decisionQueue=('workerEnqueuedQpcNs','workerDequeuedQpcNs'),
+        decision=('workerDequeuedQpcNs','workerCompletedQpcNs'),
+        innerEvaluation=('evaluationBeginQpcNs','evaluationEndQpcNs'),
+        decisionToDisplay=('workerCompletedQpcNs','renderedQpcNs'))
     return {name:stats([(r[end]-r[start])/1e6 for r in rows
                        if r.get(start,0)>0 and r.get(end,0)>=r[start]])
             for name,(start,end) in pairs.items()}

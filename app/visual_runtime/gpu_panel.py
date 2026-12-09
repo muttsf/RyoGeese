@@ -5,12 +5,14 @@ import os,json,subprocess,threading,time,uuid,hashlib,collections
 from pathlib import Path
 from datetime import datetime,timezone
 import tkinter as tk
+from copy import deepcopy
 from tkinter import ttk
 from owned_process import OwnedJob,qpc,FREQUENCY,panel_memory
 from cpu_policies import memory_status,start_assessment,OwnedMemoryGuard
 from display_state import FIELDS,Metrics
 from fact_stream import FactStream
 from journal import Journal,ErrorEvents,atomic_json
+from reader_profile import require_runtime_profile,check_packet_binding,field_names
 
 ROOT=Path(__file__).resolve().parent
 from package_paths import READER_ROOT,DOTNET,CACHE_ROOT,package_file
@@ -18,16 +20,49 @@ WORKER=READER_ROOT/'bin/GpuDash.dll'
 DEFAULTS=json.loads((ROOT/'live_defaults.json').read_text('utf-8'))
 
 def verify_runtime(progress=None,cancel=None):
+    from concurrent.futures import ThreadPoolExecutor,as_completed
     lock=json.loads((ROOT/'runtime_lock.json').read_text('utf-8'))
-    for index,p in enumerate(lock['files']):
-        if cancel is not None and cancel.is_set():raise InterruptedError('START_CHECK_CANCELLED')
+    # Only startup file I/O is parallel. Capture still waits for every digest.
+    files=sorted(lock['files'],key=lambda item:item['bytes'],reverse=True)
+    abort=threading.Event()
+    def check_cancel():
+        if abort.is_set() or (cancel is not None and cancel.is_set()):
+            raise InterruptedError('START_CHECK_CANCELLED')
+    def verify_one(p):
+        check_cancel()
         path=package_file(p['path']);digest=hashlib.sha256()
         with path.open('rb') as f:
             for block in iter(lambda:f.read(1024*1024),b''):
-                if cancel is not None and cancel.is_set():raise InterruptedError('START_CHECK_CANCELLED')
+                check_cancel()
                 digest.update(block)
         if path.stat().st_size!=p['bytes'] or digest.hexdigest()!=p['SHA256']:raise ValueError('GPU_RUNTIME_CHANGED:'+str(path))
-        if progress is not None:progress(index+1,len(lock['files']),path.name)
+        return path.name
+    check_cancel()
+    pool=ThreadPoolExecutor(max_workers=4,thread_name_prefix='runtime-file')
+    try:
+        pending=[pool.submit(verify_one,p) for p in files]
+        for index,task in enumerate(as_completed(pending),1):
+            name=task.result()
+            check_cancel()
+            if progress is not None:progress(index,len(files),name)
+    finally:
+        abort.set()
+        pool.shutdown(wait=True,cancel_futures=True)
+
+def check_ready_runtime(ready,reader_binding,source_reader_trial=None):
+    """Compare only independently selected session configuration; no capture."""
+    if reader_binding is None:
+        if source_reader_trial is not None:raise ValueError('SOURCE_READER_TRIAL_BINDING_REQUIRED')
+    else:
+        require_runtime_profile(reader_binding,source_reader_trial)
+    check_packet_binding(ready,reader_binding)
+    if source_reader_trial is None:
+        if 'sourceReaderTrial' in ready:raise ValueError('UNBOUND_SOURCE_READER_TRIAL')
+    else:
+        if 'sourceReaderTrial' not in ready:raise ValueError('SOURCE_READER_TRIAL_READY_REQUIRED')
+        require_runtime_profile(reader_binding,ready['sourceReaderTrial'])
+        if ready['sourceReaderTrial']!=source_reader_trial:
+            raise ValueError('SOURCE_READER_TRIAL_READY_MISMATCH')
 
 class RuntimeCheck:
     """Only hashes files. The background thread cannot touch Tk or start capture."""
@@ -41,11 +76,16 @@ class RuntimeCheck:
     def update(self,n,total,name):self.progress=(n,total,name)
 
 class Panel:
-    def __init__(self,master,detailed_logs=True,event_sink=None,run_parent=None):
+    def __init__(self,master,detailed_logs=True,event_sink=None,run_parent=None,*,reader_binding=None,source_reader_trial=None):
+        if reader_binding is None and source_reader_trial is not None:
+            raise ValueError('SOURCE_READER_TRIAL_BINDING_REQUIRED')
+        self.reader_binding=(None if reader_binding is None else
+                             require_runtime_profile(reader_binding,source_reader_trial))
+        self.source_reader_trial=deepcopy(source_reader_trial)
         self.master=master;master.title('Dash GPU视觉读取');master.geometry('630x740')
         self.detailed_logs=detailed_logs;self.event_sink=event_sink
         self.run_parent=Path(run_parent) if run_parent is not None else Path(os.environ['LOCALAPPDATA'])/'RyoGeese/reader_tmp'
-        self.state=FactStream();self.metrics=Metrics();self.proc=None;self.job=None;self.run=None;self.journal=None
+        self.state=FactStream(reader_binding=self.reader_binding);self.metrics=Metrics();self.proc=None;self.job=None;self.run=None;self.journal=None
         self.stopping=None;self.eof=False;self.receiver_error=None;self.worker_stopped=None;self.started_at=None;self.last_message=time.monotonic();self.finished=False
         self.preflight=None;self.pending_start=None
         self.progress_delay_logged=False
@@ -62,7 +102,8 @@ class Panel:
         ttk.Label(master,textvariable=self.memory_text,wraplength=610).pack(padx=10,pady=8)
         frame=ttk.Frame(master);frame.pack(fill='both',expand=True,padx=10)
         self.labels={}
-        for row,name in enumerate(FIELDS):
+        fields=FIELDS if self.reader_binding is None else field_names(self.reader_binding['profileId'])
+        for row,name in enumerate(fields):
             ttk.Label(frame,text=name,width=26).grid(row=row,column=0,sticky='w')
             label=ttk.Label(frame,text='UNKNOWN',width=17);label.grid(row=row,column=1,sticky='w');self.labels[name]=label
         ttk.Label(master,text='仅读插件内部事实；本次测视觉速度/内存，尚未接技能推荐。',wraplength=610).pack(pady=6)
@@ -74,15 +115,20 @@ class Panel:
             if interval!=500 or not (seconds==0 or 5<=seconds<=3600):raise ValueError('当前固定每500毫秒读取一次')
             # Bind readiness at the human action, never renew it after slow hashing.
             ready=dict(candidateRoot=str(ROOT),humanReady=True,readyUTC=datetime.now(timezone.utc).isoformat(),intervalMs=interval,seconds=seconds,source='HUMAN_CURRENT_READY_BUTTON_CLICK')
+            if self.reader_binding is not None:
+                ready['readerProfile']=require_runtime_profile(self.reader_binding,self.source_reader_trial)
+            if self.source_reader_trial is not None:ready['sourceReaderTrial']=deepcopy(self.source_reader_trial)
             if chat_ready:
                 bound=json.loads(Path(chat_ready).read_text('utf-8'))
                 if bound.get('humanReady') is not True:raise ValueError('CHAT_READY_NOT_HUMAN')
+                check_ready_runtime(bound,self.reader_binding,self.source_reader_trial)
                 ready.update(readyUTC=bound['readyUTC'],source='HUMAN_CURRENT_CHAT_READY',humanMessage=bound['humanMessage'])
             self.proc=None;self.run=None;self.pending_start=(interval,seconds,ready)
             self.preflight=RuntimeCheck();self.start_button.configure(state='disabled');self.banner.set('正在后台核验运行文件；可停止或关闭。尚未加载模型或采集。')
         except Exception as ex:self.banner.set('启动检查失败：'+str(ex));self.start_button.configure(state='normal')
     def launch(self,interval,seconds,ready):
         try:
+            check_ready_runtime(ready,self.reader_binding,self.source_reader_trial)
             age=(datetime.now(timezone.utc)-datetime.fromisoformat(ready['readyUTC'])).total_seconds()
             if not 0<=age<=180:raise ValueError('READY_NOT_CURRENT')
             # Plain system-memory query is advisory even at 0MB; a query failure is also recorded.
@@ -91,7 +137,7 @@ class Panel:
             run=self.run_parent/uuid.uuid4().hex;run.mkdir(parents=True,exist_ok=False)
             atomic_json(run/'ready.json',ready)
             if self.detailed_logs:atomic_json(run/'startup_memory_advisory.json',advisory)
-            self.state=FactStream();self.metrics=Metrics();self.guard=OwnedMemoryGuard();self.memory_samples.clear()
+            self.state=FactStream(reader_binding=self.reader_binding);self.metrics=Metrics();self.guard=OwnedMemoryGuard();self.memory_samples.clear()
             self.run=run;self.journal=Journal(run/'events.jsonl') if self.detailed_logs else ErrorEvents(self.event_sink);self.eof=False;self.receiver_error=None;self.worker_stopped=None;self.stopping=None;self.finished=False;self.last_drawn_seq=None;self.last_state_token=None
             env=os.environ.copy();env['DOTNET_CLI_HOME']=str(CACHE_ROOT/'dotnet-home');env['DOTNET_CLI_TELEMETRY_OPTOUT']='1'
             env['TEMP']=env['TMP']=str(CACHE_ROOT/'temp');Path(env['TEMP']).mkdir(parents=True,exist_ok=True)
@@ -129,8 +175,18 @@ class Panel:
             if self.proc is process:self.receiver_error='STDERR:'+str(ex)
     def send(self,command):
         if self.proc is not None and self.proc.poll() is None:
-            try:self.proc.stdin.write(json.dumps(command)+'\n');self.proc.stdin.flush()
-            except (BrokenPipeError,OSError):pass
+            try:
+                self.proc.stdin.write(json.dumps(command)+'\n')
+                self.proc.stdin.flush()
+                return True
+            except (OSError,ValueError):
+                pass
+        if command['command']!='stop':
+            self.receiver_error='READER_COMMAND_FAILED:'+command['command']
+            self.state.clear(self.receiver_error,terminal=True)
+            self.banner.set('读取器通信失败，请重新定位。')
+            if self.event_sink:self.event_sink('reader_command_failed',command=command['command'])
+        return False
     def stop(self,reason='USER_STOP'):
         if self.preflight is not None:self.preflight.cancel.set()
         self.state.clear(reason,terminal=True)
@@ -142,8 +198,10 @@ class Panel:
             except OSError as ex:self.receiver_error='STATE_WRITE_ERROR:'+str(ex)
         self.banner.set('停止中，旧状态已清空。')
     def relocate(self):
-        if self.proc is None or self.proc.poll() is not None:return
-        revision=self.state.relocate();self.send(dict(command='relocate',revision=revision));self.banner.set('重新定位；旧状态已清空。')
+        if self.preflight is not None:return
+        if self.send(dict(command='relocate',revision=self.state.revision+1)):
+            self.state.relocate()
+            self.banner.set('重新定位；旧状态已清空。')
     def pulse(self):
         try:self.update_panel()
         except Exception as ex:
@@ -200,12 +258,15 @@ class Panel:
                 self.check_progress(now)
         packet,reason=self.state.view()
         if packet is None:
-            for label in self.labels.values():label.configure(text='UNKNOWN')
+            if self.last_drawn_seq is not None and not getattr(self,'headless',False):
+                for label in self.labels.values():label.configure(text='UNKNOWN')
+            self.last_drawn_seq=None
         elif self.last_drawn_seq!=packet['seq']:
             self.last_drawn_seq=packet['seq'];self.metrics.shown(packet)
-            values={f['name']:f for f in packet['facts']}
-            for name,label in self.labels.items():
-                f=values[name];label.configure(text=str(f['value']) if f['status']=='known' else 'UNKNOWN')
+            if not getattr(self,'headless',False):
+                values={f['name']:f for f in packet['facts']}
+                for name,label in self.labels.items():
+                    f=values[name];label.configure(text=str(f['value']) if f['status']=='known' else 'UNKNOWN')
             self.banner.set('读取中：第%d轮，GPU识别%.1fms；采样周期%dms。'%(packet['round'],packet['readMs'],self.interval.get()))
         token=None if packet is None else packet['seq']
         if self.run is not None and token!=self.last_state_token and self.detailed_logs:
@@ -220,7 +281,7 @@ class Panel:
         report=dict(state='LIVE_TEST_FINISHED_NOT_FORMAL_ACCEPTANCE',exitCode=self.proc.returncode,elapsedSeconds=time.monotonic()-self.started_at,metrics=self.metrics.report(),resources=list(self.memory_samples),workerStopped=self.worker_stopped,receiverError=self.receiver_error,all25Cleared=all(label.cget('text')=='UNKNOWN' for label in self.labels.values()),formalFrozen=False,independentVAL=0)
         if self.detailed_logs:atomic_json(self.run/'summary.json',report)
         else:self.journal.write(dict(kind='finished',exitCode=self.proc.returncode,error=self.receiver_error,elapsedSeconds=report['elapsedSeconds']))
-        self.start_button.configure(state='normal');self.banner.set('运行结束，25项已清空。')
+        self.start_button.configure(state='normal');self.banner.set('运行结束，%d项已清空。'%len(self.labels))
     def close(self):
         self.closing=True;self.stop('PANEL_CLOSED');self.master.withdraw()
         if self.proc is None or self.finished:self.master.destroy()

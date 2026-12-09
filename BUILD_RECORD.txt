@@ -50,3 +50,11 @@ First recommendation, 500ms capture, OCR, native binaries and models unchanged.
 NSIS 3.13 build: no warnings; isolated fresh install, owned upgrade and uninstall passed.
 Installed launcher --check passed; no new application GUI/GPU/game test claimed.
 Authenticode: unsigned, explicitly disclosed; author approved unsigned first public beta.
+
+0.1.0-beta.5, 2026-12-09
+Windows x64, Shadow Priest and Demonology Warlock, 500 ms visual sampling.
+The package contains 2,222 files. 2,023 supplied runtime and reader dependency files matched DEPENDENCIES.json.
+The packaged interpreter restored and re-imported both specializations and opened both with clean settings.
+Replayed 617 Shadow and 484 Demonology decisions. The Infernal Bolt hint appeared on nine recorded observations.
+The packaged reader passed 45 offline diagnostic-boundary checks and the launcher passed --check.
+For exact downloadable bytes and SHA256 digests, see SHA256SUMS.txt on this release.

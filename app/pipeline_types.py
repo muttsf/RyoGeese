@@ -33,6 +33,13 @@ class Outcome:
     reason: str
     applied_mode: str
     details_json: str = '{}'
+    # Present only on deliveries from a measured FIFO. Direct evaluator calls
+    # still have their own inner timing in details_json.
+    worker_timing: tuple = ()
+
+    def worker_timestamps(self):
+        return dict(zip(('workerEnqueuedQpcNs', 'workerDequeuedQpcNs',
+                         'workerCompletedQpcNs'), self.worker_timing))
 
 @dataclass(frozen=True)
 class View:
@@ -45,3 +52,4 @@ class View:
     pending_control: bool
     stopped: bool
     details_json: object = None
+    single_bolt_hint: bool = False

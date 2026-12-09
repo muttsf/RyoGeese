@@ -1,4 +1,4 @@
-"""Load the UUID-local unchanged offline importer; reject foreign modules."""
+"""Load the locally pinned importer; reject foreign modules and changed files."""
 from pathlib import Path
 import hashlib
 import importlib
@@ -7,7 +7,7 @@ import sys
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent
 RUNTIME = ROOT/'simc_runtime'
-MODULES = ('simc_import','strict_talents','talent_model','configured_adapter',
+MODULES = ('simc_import','simc_export_version','strict_talents','talent_model','configured_adapter',
            'base_offline_adapter','display_fields','profile_model','talent_core',
            'controlled_core','frozen_v1','prompt_view')
 

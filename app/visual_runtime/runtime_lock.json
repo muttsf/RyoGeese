@@ -10044,13 +10044,13 @@
     },
     {
       "path": "reader/bin/GpuDash.dll",
-      "bytes": 171008,
-      "SHA256": "5c315ab9dae40b33a38bb938e7976703bb47b1124b932c3b556255254b766a85"
+      "bytes": 325120,
+      "SHA256": "0a7965dfdec697a3d2fddf7f03978ce645755e176593ccbf8b4a36171fa61d34"
     },
     {
       "path": "reader/bin/GpuDash.runtimeconfig.json",
-      "bytes": 340,
-      "SHA256": "28329cf08f6505e73806b17558b187c02f0c1c516fe47ebfb7a013d082aaa306"
+      "bytes": 360,
+      "SHA256": "f55e8132bd44eea49df3b63cc7c57556606319723b0c2138f9ee209a0b643a0c"
     },
     {
       "path": "reader/bin/Microsoft.ML.OnnxRuntime.dll",
@@ -10123,6 +10123,11 @@
       "SHA256": "bcf3a14e8712a90837fc5c0d8c8a24696af2bd7f74e9767597ec81ededfb23db"
     },
     {
+      "path": "reader/demo_l6_sources.json",
+      "bytes": 176347,
+      "SHA256": "f37e8fb1d357afc8ef881dcaf5e3fb85df1d8f67138ab823a22d4970d276ecf0"
+    },
+    {
       "path": "reader/gpu/ADDITIONAL_PERMISSION.txt",
       "bytes": 977,
       "SHA256": "aa660754d851d39dc8a7f6214af6a9799548cf48f02a11d7aaa5e5b4f86c528f"
@@ -10146,6 +10151,11 @@
       "path": "reader/gpu/LICENSE.txt",
       "bytes": 35149,
       "SHA256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "path": "reader/shadow_l18_sources.json",
+      "bytes": 182220,
+      "SHA256": "f8320778816cd7f91b615285470649f62976ece26029563c5c5a3fbc4d6c57f4"
     },
     {
       "path": "reader/upstream/ch_PP-OCRv4_rec_mobile.onnx",

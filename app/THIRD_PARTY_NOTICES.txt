@@ -1,4 +1,4 @@
-Third-party notices and licence scope — RyoGeese 0.1.0-beta.4
+Third-party notices and licence scope — RyoGeese 0.1.0-beta.5
 
 Project-owned code is GPL-3.0-only; see LICENSE.txt and LICENSING.txt.
 No project licence changes the original terms of third-party components.
@@ -34,3 +34,5 @@ and all third-party components; their original terms remain applicable.
 Game skill pictures and internet sound clips are absent. Optional user-imported
 PNG files are local user data and are not included in the package or source tree.
 The author states that the RyoGeese logo was generated using GPT.
+
+The 12.1.7 single-target behavior was compared with SimulationCraft commit b89849b9d6e8607f2e46528d11315661ddec1890 (midnight). Earlier 12.1.5 parameter baselines are credited in their source catalogs.

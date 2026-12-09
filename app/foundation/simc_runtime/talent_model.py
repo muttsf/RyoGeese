@@ -8,14 +8,14 @@ BUILD='12.1.5.70391'
 BASE_TALENTS={
     'invoked_nightmare':True,'misery':False,'ancient_madness':True,
     'improved_voidform':False,'devour_matter':True,'distorted_reality':True,
-    'mind_devourer':False,'thought_harvester':False,'void_apparitions':4,
+    'minds_eye':False,'mind_devourer':False,'thought_harvester':False,'void_apparitions':4,
     'maddening_tentacles':True,'deathspeaker':False}
 PRIORITY_SCOPE='FROZEN_V1_ORDER_FIXED_BOSS_WITHOUT_LIFETIME_FORECAST'
 
 def validate_profile(profile):
     if type(profile) is not dict or set(profile)!={'schema','hero','commit','build','talents'}:
         raise ValueError('INCOMPLETE_OR_FOREIGN_TALENT_PROFILE')
-    if profile['schema']!='shadow_priest_common_voidweaver_talents/1' or profile['hero']!='voidweaver' or profile['commit']!=COMMIT or profile['build']!=BUILD:
+    if profile['schema']!='shadow_priest_common_voidweaver_talents/2' or profile['hero']!='voidweaver' or profile['commit']!=COMMIT or profile['build']!=BUILD:
         raise ValueError('UNSUPPORTED_TALENT_PROFILE_SCOPE')
     talents=profile['talents']
     if type(talents) is not dict or set(talents)!=set(BASE_TALENTS):
@@ -26,10 +26,12 @@ def validate_profile(profile):
         elif type(value) is not bool:raise ValueError('UNKNOWN_OR_INVALID_TALENT:'+key)
     if talents['invoked_nightmare']==talents['misery']:
         raise ValueError('DOT_CHOICE_MUST_SELECT_EXACTLY_ONE')
+    if talents['minds_eye'] and talents['distorted_reality']:
+        raise ValueError('MADNESS_COST_CHOICE_CONFLICT')
     return copy.deepcopy(profile)
 
 def base_profile():
-    return dict(schema='shadow_priest_common_voidweaver_talents/1',hero='voidweaver',
+    return dict(schema='shadow_priest_common_voidweaver_talents/2',hero='voidweaver',
         commit=COMMIT,build=BUILD,talents=copy.deepcopy(BASE_TALENTS))
 
 class TalentModel(ProfileModel,TalentCore):
@@ -40,7 +42,7 @@ class TalentModel(ProfileModel,TalentCore):
         self._bind_talent_parameters()
 
     def _bind_talent_parameters(self):
-        self.c['madness_ordinary_cost']=50+5*self.talents['distorted_reality']
+        self.c['madness_ordinary_cost']=50-5*self.talents['minds_eye']+5*self.talents['distorted_reality']
         self.c['mind_devourer_selected']=self.talents['mind_devourer']
 
     def set_talent_profile(self,profile):

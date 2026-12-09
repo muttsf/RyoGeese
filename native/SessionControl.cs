@@ -46,9 +46,13 @@ internal sealed class RunBudget
 }
 internal static class SessionAssets
 {
-    internal static JsonDocument Load(string root) {
-        var doc=JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"assets_v2.json")));
+    internal static JsonDocument Load(string root,ReaderBinding? binding,out byte[] actualAssetBytes) {
+        binding?.Profile.RequireRuntimeCalibration();
+        var assetBytes=File.ReadAllBytes(Path.Combine(root,binding?.RuntimeAssetFileName??"assets_v2.json"));
+        actualAssetBytes=assetBytes;
+        var doc=JsonDocument.Parse(assetBytes);
         try {
+            binding?.ValidateAssets(assetBytes);
             foreach(var pin in doc.RootElement.GetProperty("upstreamPins").EnumerateArray()) {
                 var bytes=File.ReadAllBytes(PackagePaths.FileIn(root,pin.GetProperty("path").GetString()!));
                 string hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
@@ -57,7 +61,7 @@ internal static class SessionAssets
             return doc;
         }catch{doc.Dispose();throw;}
     }
-    internal static void ConsumeReady(string file,string root,int interval,int seconds) {
+    internal static ReaderBinding? ConsumeReady(string file,string root,int interval,int seconds) {
         if(interval!=500||(seconds!=0&&seconds<5)||seconds>3600)throw new ArgumentOutOfRangeException("LIVE_CONFIG_BOUNDS");
         using var ready=JsonDocument.Parse(File.ReadAllText(file));var r=ready.RootElement;
         if(r.GetProperty("candidateRoot").GetString()!=root||r.GetProperty("intervalMs").GetInt32()!=interval||r.GetProperty("seconds").GetInt32()!=seconds||r.GetProperty("humanReady").GetBoolean()!=true)
@@ -67,5 +71,14 @@ internal static class SessionAssets
         // CreateNew consumes exactly once, including a later startup failure; no automatic retry.
         using var marker=new FileStream(file+".consumed",FileMode.CreateNew,FileAccess.Write,FileShare.Read);
         using var writer=new StreamWriter(marker);writer.Write(DateTimeOffset.UtcNow.ToString("O"));
+        if(!r.TryGetProperty("readerProfile",out var selection)) {
+            if(r.TryGetProperty("sourceReaderTrial",out _))throw new InvalidOperationException("SOURCE_READER_TRIAL_BINDING_REQUIRED");
+            return null;
+        }
+        var binding=ReaderBinding.Parse(selection);
+        if(r.TryGetProperty("sourceReaderTrial",out var trial))binding=binding.WithSourceTrial(trial);
+        binding.Profile.RequireRuntimeCalibration();
+        binding.ValidateAssets(File.ReadAllBytes(Path.Combine(root,binding.RuntimeAssetFileName)));
+        return binding;
     }
 }

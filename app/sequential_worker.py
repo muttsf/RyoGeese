@@ -10,9 +10,10 @@ class Failure:
     reason: str
 
 class SequentialWorker:
-    def __init__(self,evaluator,after_publish=None,capacity=32,prepare_work=None):
+    def __init__(self,evaluator,after_publish=None,capacity=32,prepare_work=None,*,clock_ns=None):
         if type(capacity) is not int or capacity<1:raise ValueError('INVALID_FIFO_CAPACITY')
         self.evaluator=evaluator;self.after_publish=after_publish;self.capacity=capacity;self.prepare_work=prepare_work
+        self.clock_ns=clock_ns
         self.condition=threading.Condition();self.pending=deque();self.completed=deque()
         self.closed=False;self.in_flight=None;self.fence=None;self.epoch=0
         self.submitted=self.evaluated=self.max_pending=self.discarded_on_reset=0
@@ -29,7 +30,8 @@ class SequentialWorker:
             if self.closed or len(self.pending)>=self.capacity:return False
             if self.fence is None:self.fence=work.fence
             if work.fence!=self.fence:raise ValueError('EXPLICIT_RESET_REQUIRED_FOR_FENCE_CHANGE')
-            self.pending.append(work);self.submitted+=1
+            enqueued=self.clock_ns() if self.clock_ns is not None else None
+            self.pending.append((work,enqueued));self.submitted+=1
             self.max_pending=max(self.max_pending,len(self.pending));self.condition.notify_all()
             return True
 
@@ -38,7 +40,9 @@ class SequentialWorker:
             with self.condition:
                 self.condition.wait_for(lambda:self.closed or self.pending)
                 if self.closed:return
-                work=self.pending.popleft();epoch=self.epoch;self.in_flight=work
+                work,enqueued=self.pending.popleft()
+                dequeued=self.clock_ns() if self.clock_ns is not None else None
+                epoch=self.epoch;self.in_flight=work
                 self.condition.notify_all()
             try:
                 if self.prepare_work is not None:
@@ -48,6 +52,8 @@ class SequentialWorker:
                     work=prepared
                 result=self.evaluator(work)
                 if not isinstance(result,Outcome) or result.work!=work:raise ValueError('EVALUATOR_RESULT_IDENTITY')
+                if self.clock_ns is not None:
+                    result=replace(result,worker_timing=(enqueued,dequeued,self.clock_ns()))
             except Exception as exc:
                 result=Failure(work,type(exc).__name__+':'+str(exc)[:160])
             with self.condition:

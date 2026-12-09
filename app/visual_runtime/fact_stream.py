@@ -4,10 +4,13 @@ import copy
 import math
 import threading
 from display_state import FIELDS,FREQUENCY
+from reader_profile import check_binding,check_packet_binding,field_names
 
 class FactStream:
-    def __init__(self,capacity=64):
+    def __init__(self,capacity=64,*,reader_binding=None):
         if type(capacity) is not int or capacity<1:raise ValueError('INVALID_FACT_CAPACITY')
+        self._reader_binding=None if reader_binding is None else check_binding(reader_binding)
+        self._fields=FIELDS if self._reader_binding is None else field_names(self._reader_binding['profileId'])
         self.capacity=capacity;self.condition=threading.Condition();self.queue=deque()
         self.packet=None;self.reason='NOT_STARTED';self.session=None;self.seq=0;self.revision=0
         self.streaming=False;self.done=False;self.epoch=0
@@ -29,11 +32,16 @@ class FactStream:
             self.max_pending=max(self.max_pending,len(self.queue));self.condition.notify_all()
             return True
 
-    @staticmethod
-    def _validate(p):
+    @property
+    def reader_binding(self):
+        return None if self._reader_binding is None else dict(self._reader_binding)
+
+    def _validate(self,p):
         if type(p) is not dict:raise ValueError('FACT_PACKET_OBJECT_REQUIRED')
+        if self._reader_binding is None:check_packet_binding(p,None)
         kind=p.get('kind')
         if kind not in ('facts','clear','error','stopped'):return None
+        if self._reader_binding is not None:check_packet_binding(p,self._reader_binding)
         if type(p.get('session')) is not str or not p['session']:raise ValueError('FACT_SESSION_REQUIRED')
         for name in ('seq','revision'):
             if name in p and (type(p[name]) is not int or p[name]<0):raise ValueError('INVALID_FACT_SEQUENCE')
@@ -46,8 +54,9 @@ class FactStream:
             # Compositor timestamps are retained metadata. A lead relative to
             # our completion timestamp must not terminate the receiving lane.
             fields=p.get('facts')
-            if type(fields) is not list or len(fields)!=25 or any(type(f) is not dict for f in fields):raise ValueError('INCOMPLETE_25_FIELD_SNAPSHOT')
-            if {f.get('name') for f in fields}!=set(FIELDS):raise ValueError('INCOMPLETE_25_FIELD_SNAPSHOT')
+            field_error='INCOMPLETE_25_FIELD_SNAPSHOT' if self._reader_binding is None else 'INCOMPLETE_READER_PROFILE_FIELDS'
+            if type(fields) is not list or len(fields)!=len(self._fields) or any(type(f) is not dict for f in fields):raise ValueError(field_error)
+            if {f.get('name') for f in fields}!=set(self._fields):raise ValueError(field_error)
             for field in fields:
                 value=field.get('value')
                 if field.get('status') not in ('known','unknown') or (field['status']=='unknown' and value is not None):raise ValueError('INVALID_UNKNOWN_VALUE')
@@ -105,8 +114,9 @@ class FactStream:
 
     def relocate(self):
         with self.condition:
+            if self.done:return self.revision
             self.discarded_on_reset+=len(self.queue);self.queue.clear();self.epoch+=1
-            self.revision+=1;self.packet=None;self.reason='RELOCATING';self.done=False
+            self.revision+=1;self.packet=None;self.reason='RELOCATING'
             self.condition.notify_all();return self.revision
 
     def stats(self):

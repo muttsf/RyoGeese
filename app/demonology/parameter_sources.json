@@ -1,0 +1,323 @@
+{
+  "schema": "demonology-parameter-source-catalog/1",
+  "source_commit": "d91a57073f82f023076e6e3737389bb86193a0f9",
+  "build": "12.1.5.70448",
+  "profile_node_count": 73,
+  "profile_selections_sha256": "ac7dc7fa105ea21d0483c24b3887f20cec2fdc13e67321ae32ec52c0b09eb60b",
+  "soul_shard_divisor": 10,
+  "source_hashes": {
+    "engine/dbc/generated/sc_spell_data.inc": "007cd44ba0e73543cc19c1d5b8397797646e558c35a1f42a1a685915a6d11592",
+    "engine/dbc/generated/power_type_data.inc": "c693ac65b9a258014d8932cab47d4300c83b31ba46c77c6147358109daf35949",
+    "engine/dbc/spell_data.hpp": "4d7324b81c337a0499ce441899ed9f717a6d0663d3ad22e7fff2ddcc96f6111a",
+    "engine/class_modules/warlock/sc_warlock_actions.cpp": "555ab9d38e5481c77bc79b2e46f86e8fc6a38f8523d4f57e8953f90afc2fa29e",
+    "engine/action/action.cpp": "93bede2c680621959fefd758bf3bdb663d257e613e387a44ddd495b5bb9addc8"
+  },
+  "native_modifier_log_sha256": "06483b8cd2a6fd78602a07dc09ea763ab96b6bfd77788d1f14e3dbfc9d2d7b71",
+  "base_actions": {
+    "shadow_bolt": {
+      "spell_id": 686,
+      "base_gcd_ms": 1500,
+      "base_cast_ms": 2000,
+      "dbc_line": 41,
+      "power_rows": [
+        {
+          "id": 74,
+          "aura": 0,
+          "resource": 0,
+          "raw_cost": 0,
+          "raw_max_cost": 0,
+          "raw_tick_cost": 0,
+          "base_percent": "1.500",
+          "dbc_line": 91806
+        }
+      ]
+    },
+    "call_dreadstalkers": {
+      "spell_id": 104316,
+      "base_gcd_ms": 1500,
+      "base_cast_ms": 2000,
+      "dbc_line": 3403,
+      "power_rows": [
+        {
+          "id": 10440,
+          "aura": 0,
+          "resource": 7,
+          "raw_cost": 20,
+          "raw_max_cost": 0,
+          "raw_tick_cost": 0,
+          "base_percent": "0.000",
+          "dbc_line": 92132
+        }
+      ]
+    },
+    "hand_of_guldan": {
+      "spell_id": 105174,
+      "base_gcd_ms": 1500,
+      "base_cast_ms": 1500,
+      "dbc_line": 3457,
+      "power_rows": [
+        {
+          "id": 4987,
+          "aura": 0,
+          "resource": 7,
+          "raw_cost": 30,
+          "raw_max_cost": 0,
+          "raw_tick_cost": 0,
+          "base_percent": "0.000",
+          "dbc_line": 92135
+        }
+      ]
+    },
+    "implosion": {
+      "spell_id": 196277,
+      "base_gcd_ms": 1500,
+      "base_cast_ms": 0,
+      "dbc_line": 7141,
+      "power_rows": []
+    },
+    "power_siphon": {
+      "spell_id": 264130,
+      "base_gcd_ms": 1500,
+      "base_cast_ms": 0,
+      "dbc_line": 10817,
+      "power_rows": []
+    },
+    "demonbolt": {
+      "spell_id": 264178,
+      "base_gcd_ms": 1500,
+      "base_cast_ms": 4500,
+      "dbc_line": 10819,
+      "power_rows": [
+        {
+          "id": 191881,
+          "aura": 0,
+          "resource": 0,
+          "raw_cost": 0,
+          "raw_max_cost": 0,
+          "raw_tick_cost": 0,
+          "base_percent": "2.000",
+          "dbc_line": 92351
+        }
+      ]
+    },
+    "summon_demonic_tyrant": {
+      "spell_id": 265187,
+      "base_gcd_ms": 1500,
+      "base_cast_ms": 2000,
+      "dbc_line": 10891,
+      "power_rows": [
+        {
+          "id": 191505,
+          "aura": 0,
+          "resource": 0,
+          "raw_cost": 0,
+          "raw_max_cost": 0,
+          "raw_tick_cost": 0,
+          "base_percent": "2.000",
+          "dbc_line": 92352
+        }
+      ]
+    },
+    "infernal_bolt": {
+      "spell_id": 434506,
+      "base_gcd_ms": 1500,
+      "base_cast_ms": 2000,
+      "dbc_line": 23048,
+      "power_rows": []
+    },
+    "ruination": {
+      "spell_id": 434635,
+      "base_gcd_ms": 1500,
+      "base_cast_ms": 1500,
+      "dbc_line": 23055,
+      "power_rows": []
+    },
+    "grimoire_imp_lord": {
+      "spell_id": 1276452,
+      "base_gcd_ms": 1500,
+      "base_cast_ms": 0,
+      "dbc_line": 30642,
+      "power_rows": [
+        {
+          "id": 312764,
+          "aura": 0,
+          "resource": 7,
+          "raw_cost": 10,
+          "raw_max_cost": 0,
+          "raw_tick_cost": 0,
+          "base_percent": "0.000",
+          "dbc_line": 92624
+        }
+      ]
+    },
+    "grimoire_fel_ravager": {
+      "spell_id": 1276467,
+      "base_gcd_ms": 1500,
+      "base_cast_ms": 0,
+      "dbc_line": 30643,
+      "power_rows": [
+        {
+          "id": 312765,
+          "aura": 0,
+          "resource": 7,
+          "raw_cost": 10,
+          "raw_max_cost": 0,
+          "raw_tick_cost": 0,
+          "base_percent": "0.000",
+          "dbc_line": 92625
+        }
+      ]
+    },
+    "summon_doomguard": {
+      "spell_id": 1276672,
+      "base_gcd_ms": 1500,
+      "base_cast_ms": 0,
+      "dbc_line": 30651,
+      "power_rows": [
+        {
+          "id": 312779,
+          "aura": 0,
+          "resource": 7,
+          "raw_cost": 10,
+          "raw_max_cost": 0,
+          "raw_tick_cost": 0,
+          "base_percent": "0.000",
+          "dbc_line": 92626
+        }
+      ]
+    }
+  },
+  "static_modifiers": [
+    {
+      "name": "Demonic Calling",
+      "spell_id": 1276947,
+      "node": 101903,
+      "entry": 125848,
+      "rank": 2,
+      "effects": [
+        1289010,
+        1289011
+      ],
+      "changes": [
+        {
+          "action": "call_dreadstalkers",
+          "field": "shard_cost",
+          "before": 2,
+          "after": 0,
+          "effects": [
+            1289010
+          ]
+        },
+        {
+          "action": "call_dreadstalkers",
+          "field": "static_cast_ms",
+          "before": 2000,
+          "after": 0,
+          "effects": [
+            1289011
+          ]
+        }
+      ],
+      "evidence_lines": [
+        790,
+        836,
+        837,
+        838,
+        1232,
+        1233
+      ]
+    },
+    {
+      "name": "Master Summoner",
+      "spell_id": 1240189,
+      "node": 101908,
+      "entry": 125854,
+      "rank": 1,
+      "effects": [
+        1238364
+      ],
+      "changes": [
+        {
+          "action": "summon_demonic_tyrant",
+          "field": "static_cast_ms",
+          "before": 2000,
+          "after": 1500,
+          "effects": [
+            1238364
+          ]
+        }
+      ],
+      "evidence_lines": [
+        792,
+        839,
+        1245
+      ]
+    },
+    {
+      "name": "Rune of Shadows",
+      "spell_id": 453744,
+      "node": 101914,
+      "entry": 125860,
+      "rank": 2,
+      "effects": [
+        1155757
+      ],
+      "changes": [
+        {
+          "action": "shadow_bolt",
+          "field": "static_cast_ms",
+          "before": 2000,
+          "after": 1600,
+          "effects": [
+            1155757
+          ]
+        },
+        {
+          "action": "infernal_bolt",
+          "field": "static_cast_ms",
+          "before": 2000,
+          "after": 1600,
+          "effects": [
+            1155757
+          ]
+        }
+      ],
+      "evidence_lines": [
+        794,
+        841,
+        1249,
+        1250
+      ]
+    }
+  ],
+  "dynamic_timing": [
+    {
+      "spell_id": 264173,
+      "name": "Demonic Core",
+      "actions": [
+        "demonbolt"
+      ],
+      "status": "CURRENT_BUFF_REQUIRED",
+      "source": "sc_warlock_actions.cpp:221"
+    },
+    {
+      "spell_ids": [
+        428524,
+        432794,
+        432795
+      ],
+      "name": "Demonic Art / Touch of Rancora",
+      "actions": [
+        "hand_of_guldan"
+      ],
+      "status": "CURRENT_BUFF_AT_CAST_START_REQUIRED",
+      "source": "sc_warlock_actions.cpp:2785-2823; native modifier log1432-1434"
+    }
+  ],
+  "source_notes": {
+    "tyrant_resource_override": "sc_warlock_actions.cpp:3572; action.cpp:1176-1227 current_resource selects SOUL_SHARD, not raw mana power row",
+    "power_parse": "action.cpp:635-767",
+    "no_power_cost": "action.cpp:1192-1200 RESOURCE_NONE returns0",
+    "no_live_cooldown": true
+  }
+}

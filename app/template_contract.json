@@ -15,24 +15,49 @@
     "战斗中效果变化只改变内容，不重排格子",
     "共享字体规格、格子样式、定位标记；新专精仍核对字段与实际布局"
   ],
-  "implemented": [{
-    "id": "priest.shadow.voidweaver.single",
-    "pluginProfile": "shadow",
-    "layout": "L16",
-    "resources": ["C2"],
-    "reservedResources": ["C3"],
-    "readerFieldCount": 25,
-    "keyCount": 12,
-    "buttonGroupCount": 10,
-    "sharedButtons": {"void_blast": "mind_blast", "void_volley": "voidform"},
-    "scope": "暗牧虚空编织者BOSS单体；仅受支持配置"
-  }],
-  "planned": [{
-    "actor": "warlock",
-    "specialization": "demonology",
-    "supported": false,
-    "rotationModule": null,
-    "readerProfile": null,
-    "note": "恶魔术占位，需单独核实插件信息、资源、循环与按键模板；不得套用暗牧"
-  }]
+  "implemented": [
+    {
+      "id": "priest.shadow.voidweaver.single",
+      "pluginProfile": "shadow",
+      "layout": "L16",
+      "resources": [
+        "C2"
+      ],
+      "reservedResources": [
+        "C3"
+      ],
+      "readerFieldCount": 25,
+      "keyCount": 12,
+      "buttonGroupCount": 10,
+      "sharedButtons": {
+        "void_blast": "mind_blast",
+        "void_volley": "voidform"
+      },
+      "scope": "暗牧虚空编织者BOSS单体；仅受支持配置"
+    }
+  ],
+  "planned": [
+    {
+      "actor": "warlock",
+      "specialization": "demonology",
+      "supported": false,
+      "rotationModule": "demonology.model",
+      "readerProfile": null,
+      "note": "可手动选择恶魔术、核对固定已支持SIMC、独立保存可选按键；专用读取器与三项可靠输入尚待，不开放实战。",
+      "setupImplemented": true,
+      "liveEnabled": false
+    }
+  ],
+  "setupTemplates": [
+    {
+      "id": "priest.shadow.voidweaver.single",
+      "record": "current.json",
+      "readerEnabled": true
+    },
+    {
+      "id": "warlock.demonology.diabolist.single",
+      "record": "warlock.demonology.diabolist.single.json",
+      "readerEnabled": false
+    }
+  ]
 }
