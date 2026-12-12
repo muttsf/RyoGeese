@@ -106,6 +106,71 @@
           "spellId": 686
         }
       }
+    },
+    "demonhunter.havoc.single": {
+      "label": "浩劫",
+      "skills": {
+        "metamorphosis": {
+          "label": "恶魔变形",
+          "spellId": 191427
+        },
+        "the_hunt": {
+          "label": "恶魔追击",
+          "spellId": 370965
+        },
+        "eye_beam": {
+          "label": "眼棱",
+          "spellId": 198013
+        },
+        "abyssal_gaze": {
+          "label": "深渊凝视",
+          "spellId": 452497
+        },
+        "essence_break": {
+          "label": "精华破碎",
+          "spellId": 258860
+        },
+        "blade_dance": {
+          "label": "刃舞",
+          "spellId": 188499
+        },
+        "death_sweep": {
+          "label": "死亡横扫",
+          "spellId": 210152
+        },
+        "chaos_strike": {
+          "label": "混乱打击",
+          "spellId": 162794
+        },
+        "annihilation": {
+          "label": "毁灭",
+          "spellId": 201427
+        },
+        "felblade": {
+          "label": "邪能之刃",
+          "spellId": 232893
+        },
+        "immolation_aura": {
+          "label": "献祭光环",
+          "spellId": 258920
+        },
+        "consuming_fire": {
+          "label": "吞噬之焰",
+          "spellId": 452487
+        },
+        "reavers_glaive": {
+          "label": "收割者战刃",
+          "spellId": 442294
+        },
+        "vengeful_retreat": {
+          "label": "复仇回避",
+          "spellId": 198793
+        },
+        "arcane_torrent": {
+          "label": "奥术洪流",
+          "spellId": 202719
+        }
+      }
     }
   },
   "pack": {

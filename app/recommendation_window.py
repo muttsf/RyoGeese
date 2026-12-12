@@ -19,22 +19,44 @@ def _paint_emphasis(window):
     window.key.configure(fg=color)
     window.icon.configure(highlightbackground=STALE if window.delayed else '#73518f')
     caption = '上一条' if window.delayed else '只读一发' if hint else ''
-    for badge in window.hint_labels:
-        if caption:
-            badge.configure(text=caption,fg=STALE if window.delayed else SINGLE_BOLT)
+    auxiliary = window.auxiliary_hint if not window.delayed else ''
+    if auxiliary:
+        window.auxiliary_label.configure(text=auxiliary)
+        window.auxiliary_label.grid()
+    else:
+        window.auxiliary_label.grid_remove()
+    # Keep the skill, key and existing top-line instructions independent of movement.
+    movement = '' if window.delayed else window.movement_hint
+    urgent = movement and window.movement_urgent
+    if movement:
+        window.movement_label.configure(text=movement,fg=BG if urgent else SINGLE_BOLT,
+                                        bg=SINGLE_BOLT if urgent else INSET)
+        window.movement_label.grid()
+    else:
+        window.movement_label.grid_remove()
+    compact = caption or ' · '.join(filter(None,(movement,auxiliary)))
+    for badge, text in zip(window.hint_labels,(caption,compact)):
+        if text:
+            highlight = urgent and not caption
+            badge.configure(text=text,fg=STALE if window.delayed else BG if highlight else SINGLE_BOLT,
+                            bg=SINGLE_BOLT if highlight else BG)
             badge.place(relx=.5,rely=1,anchor='s')
         else:
             badge.place_forget()
 
 class RecommendationWindow:
-    def __init__(self,root,state,worker,topmost=True,preview=False,on_locate=None,on_config=None,on_keys=None,on_close=None,specialization_name='暗牧',template_id='priest.shadow.voidweaver.single'):
+    def __init__(self,root,state,worker,topmost=True,preview=False,on_locate=None,on_config=None,on_keys=None,on_close=None,specialization_name='暗牧',template_id='priest.shadow.voidweaver.single',mini_name_if_unbound=False):
         self.root=root;self.state=state;self.worker=worker
         self.mode='standard';self.normal_geometry='600x280+120+120';self.drag=None
         self.on_close=on_close
         self.location_complete=False
         self.specialization_name=specialization_name
+        self.mini_name_if_unbound=mini_name_if_unbound
         self.delayed=False
         self.single_bolt_hint=False
+        self.auxiliary_hint=''
+        self.movement_hint=''
+        self.movement_urgent=False
         self.preview=preview
         self.icons=SpellIcons(root,template_id=template_id)
         self.skill_font=tkfont.Font(root,family='Microsoft YaHei UI',size=-34,weight='bold')
@@ -48,16 +70,19 @@ class RecommendationWindow:
         self.normal=tk.Frame(root,bg=BG,padx=20,pady=14,highlightbackground=LINE,highlightthickness=1)
         self.normal.pack(fill='both',expand=True)
         self.normal.columnconfigure(0,weight=1);self.normal.rowconfigure(1,weight=1)
-        header=tk.Frame(self.normal,bg=BG);header.grid(row=0,column=0,sticky='ew');header.columnconfigure(0,weight=1)
+        header=tk.Frame(self.normal,bg=BG);header.grid(row=0,column=0,sticky='ew');header.columnconfigure(1,weight=1)
         self.spec_label=tk.Label(header,text=specialization_name,font=('Microsoft YaHei UI',11,'bold'),bg=BG,fg=FG,padx=0)
         self.spec_label.grid(row=0,column=0,sticky='w')
+        self.auxiliary_label=tk.Label(header,bg=BG,fg=SINGLE_BOLT,font=('Microsoft YaHei UI',14,'bold'))
+        self.auxiliary_label.grid(row=0,column=1,sticky='w',padx=(10,0))
+        self.auxiliary_label.grid_remove()
         self.burst_status=tk.StringVar(value='爆发自动')
         self.burst_label=tk.Label(header,textvariable=self.burst_status,font=('Microsoft YaHei UI',10),bg=BG,fg=PURPLE)
-        self.burst_label.grid(row=0,column=1,padx=(10,14))
+        self.burst_label.grid(row=0,column=2,padx=(10,14))
         self.mode_button=tk.Button(header,text='极简',command=lambda:self.set_mode('mini'),font=('Microsoft YaHei UI',10),
             bg=INSET,fg=FG,activebackground=SOFT,activeforeground=FG,relief='flat',bd=0,highlightthickness=1,
             highlightbackground=LINE,padx=12,pady=4,cursor='hand2')
-        self.mode_button.grid(row=0,column=2)
+        self.mode_button.grid(row=0,column=3)
         main=tk.Frame(self.normal,bg=BG,pady=18);main.grid(row=1,column=0,sticky='nsew')
         main.columnconfigure(1,weight=1)
         border=3 if template_id=='warlock.demonology.diabolist.single' else 1
@@ -82,6 +107,10 @@ class RecommendationWindow:
         footer.columnconfigure(0,weight=1,uniform='footer_edge')
         footer.columnconfigure(1,weight=0)
         footer.columnconfigure(2,weight=1,uniform='footer_edge')
+        self.movement_label=tk.Label(footer,bg=INSET,fg=SINGLE_BOLT,bd=0,padx=8,pady=5,
+                                     font=('Microsoft YaHei UI',-22,'bold'))
+        self.movement_label.grid(row=0,column=0,sticky='w')
+        self.movement_label.grid_remove()
         self.burst_button=tk.Button(footer,text='暂缓爆发',command=self.toggle_burst,font=('Microsoft YaHei UI',-24,'bold'),
             bg=PRIMARY,fg='#ffffff',activebackground=PRIMARY_HOVER,activeforeground='#ffffff',relief='flat',bd=0,
             highlightbackground=PRIMARY_EDGE,highlightthickness=1,padx=40,pady=11,cursor='hand2')
@@ -92,7 +121,7 @@ class RecommendationWindow:
         self.locate_button.grid(row=0,column=2,sticky='e')
         # Session writes diagnostic status here; it is intentionally not a label.
         self.runtime_status=tk.StringVar(value='')
-        for widget in (header,self.spec_label,main,self.icon,current,self.skill,self.key):
+        for widget in (header,self.spec_label,self.auxiliary_label,main,self.icon,current,self.skill,self.key):
             widget.bind('<ButtonPress-1>',self._drag_start)
             widget.bind('<B1-Motion>',self._drag_move)
         self.mini=tk.Frame(root,bg=BG)
@@ -142,7 +171,9 @@ class RecommendationWindow:
 
     def show_delivery_age(self,received_ns,now_ns):
         # Diagnostic only. Identical skills from fresh observations are fresh.
-        delayed=received_ns>0 and now_ns-received_ns>=2_000_000_000
+        self.set_delayed(received_ns>0 and now_ns-received_ns>=2_000_000_000)
+
+    def set_delayed(self,delayed):
         if delayed==self.delayed:return
         self.delayed=delayed
         _paint_emphasis(self)
@@ -157,11 +188,19 @@ class RecommendationWindow:
 
     def render(self,view):
         self.last_rendered_view=view
-        if getattr(view,'single_bolt_hint',False)!=getattr(self,'single_bolt_hint',False):
-            self.single_bolt_hint=view.single_bolt_hint
+        hint=getattr(view,'single_bolt_hint',False)
+        auxiliary=getattr(view,'auxiliary_hint','')
+        movement=getattr(view,'movement_hint','')
+        urgent=bool(movement and view.skill_name=='平砍等怒气')
+        if (hint,auxiliary,movement,urgent)!=(self.single_bolt_hint,self.auxiliary_hint,self.movement_hint,self.movement_urgent):
+            self.movement_hint=movement
+            self.movement_urgent=urgent
+            self.single_bolt_hint=hint
+            self.auxiliary_hint=auxiliary
             _paint_emphasis(self)
-        if view.details_json is None and not view.stopped:
-            self.loading.configure(text='读取中，等待推荐' if self.location_complete else '载入中')
+        note=getattr(view,'note','')
+        if note or (view.details_json is None and not view.stopped):
+            self.loading.configure(text=note or ('读取中，等待推荐' if self.location_complete else '载入中'))
             self.loading.grid(row=0,column=0,sticky='w',pady=(0,4))
         else:self.loading.grid_remove()
         if view.requested_mode=='hold':
@@ -175,7 +214,14 @@ class RecommendationWindow:
         self._text(self.key,view.key or '')
         icon=self.icons.get(view.skill,96)
         if str(self.icon.cget('image'))!=str(icon):self.icon.configure(image=icon)
-        text='' if view.skill is None else view.key
+        wait_title=view.skill_name if self.mini_name_if_unbound and view.skill is None else ''
+        if wait_title:
+            self.icon.grid_remove()
+        elif not self.icon.winfo_manager():
+            self.icon.grid()
+        text=(wait_title or ('等待' if note else '')) if view.skill is None else view.key
+        if self.mini_name_if_unbound and view.skill and not text:
+            text=view.skill_name
         self._text(self.mini_key,text)
         face=self.mini_font
         if text!=self.last_mini_text:
@@ -184,7 +230,8 @@ class RecommendationWindow:
                 size-=1;face.configure(size=size)
             self.last_mini_text=text
         if self.mode=='mini':
-            width=max(104,face.measure(text)+16);height=max(88,face.metrics('linespace')+self.mini_hint_height+6)
+            width=max(104,face.measure(text)+16,self.hint_labels[1].winfo_reqwidth() if auxiliary or movement else 0)
+            height=max(88,face.metrics('linespace')+self.mini_hint_height+6)
             if self.root.winfo_width()!=width or self.root.winfo_height()!=height:self.root.geometry(f'{width}x{height}')
         else:
             self.root.minsize(max(560,self.normal.winfo_reqwidth()),max(270,self.normal.winfo_reqheight()))

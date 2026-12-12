@@ -3,8 +3,8 @@
     {
       "copy": {
         "path": "app_brand.py",
-        "bytes": 1793,
-        "sha256": "75b178290f093f925ccadb99ba4942b479d79480f1ff0328c27a74f8cef35b82"
+        "bytes": 1676,
+        "sha256": "fa261fcc7125df47cb3c88578f4eea1c6f28e4442f940c82b3af21363de2115b"
       }
     },
     {
@@ -87,8 +87,8 @@
     {
       "copy": {
         "path": "demonology/model.py",
-        "bytes": 10781,
-        "sha256": "1d44d2202296e28f8b6385e802949d59f88e97d5704d2c3323627002232a3c7f"
+        "bytes": 10899,
+        "sha256": "1c6b52dcfb36ae557d7fd15cabdade6cf236fccaa12a6090292dd9102bf72627"
       }
     },
     {
@@ -129,8 +129,8 @@
     {
       "copy": {
         "path": "desktop_app.py",
-        "bytes": 34468,
-        "sha256": "de78e417f659faec7f0d1873d40ba75aad09f19a68b27c8fa8d3ef7ff1e9afec"
+        "bytes": 34422,
+        "sha256": "c0b2423aaf31c688b60a134d793868707d79b1fa42979115ee7c45a6437dcfab"
       }
     },
     {
@@ -331,6 +331,69 @@
     },
     {
       "copy": {
+        "path": "havoc/catalog.json",
+        "bytes": 15941,
+        "sha256": "7501b99237f22210865eeb53480ceb80f83646c50a492a500a9bdb4a8f651dee"
+      }
+    },
+    {
+      "copy": {
+        "path": "havoc/frame.py",
+        "bytes": 6248,
+        "sha256": "0d82ba230c26fd11636607b7e1bf698db2ebec2f28683306d6e22952d4bf122e"
+      }
+    },
+    {
+      "copy": {
+        "path": "havoc/keyboard.py",
+        "bytes": 5655,
+        "sha256": "7af9d138bcccef005147108b86f0428633d661c5817203573e91b9cb4cf67d42"
+      }
+    },
+    {
+      "copy": {
+        "path": "havoc/priority.py",
+        "bytes": 9416,
+        "sha256": "245d4a3d5d89ac7d95a7716fdc2b84de5b36633b0697e5eb21742e9635702f89"
+      }
+    },
+    {
+      "copy": {
+        "path": "havoc/profile.py",
+        "bytes": 6772,
+        "sha256": "2ed6390b02591e44819099331249e1d8971420e4b71c42259e8a1096931e89e9"
+      }
+    },
+    {
+      "copy": {
+        "path": "havoc/session.py",
+        "bytes": 3574,
+        "sha256": "84b86e0b7b6f303ec088db8632465f8a624957210e66d74383c26d01f4f0da7c"
+      }
+    },
+    {
+      "copy": {
+        "path": "havoc/single_target.apl",
+        "bytes": 2076,
+        "sha256": "82145eaf25f74665315641eaec0774f08ba782d2fe1ac52aa7098bf3c403ab5b"
+      }
+    },
+    {
+      "copy": {
+        "path": "havoc/window.py",
+        "bytes": 18119,
+        "sha256": "c00ca478281c93578f000a281d3f560c2a5c51908ebd2fe9eb2414ac9458ccc0"
+      }
+    },
+    {
+      "copy": {
+        "path": "havoc/yolo.py",
+        "bytes": 20493,
+        "sha256": "e9f7b619129387053c5b680fed292c171157e721fedc8ec763f447d705b47611"
+      }
+    },
+    {
+      "copy": {
         "path": "icon_dialog.py",
         "bytes": 868,
         "sha256": "ded17325661f447e4ff05d5190d6a6c0af8a648eadde1e81e5ea8a198721a028"
@@ -346,8 +409,8 @@
     {
       "copy": {
         "path": "icon_rules.json",
-        "bytes": 3061,
-        "sha256": "3e5a0078b2e1b5ee0205928320ca58110464c4eca4b9960618fc5fd0ec013ab2"
+        "bytes": 4703,
+        "sha256": "30c9816c95fd84522e6dba83136074e67d49b348a23e32bfbfb77716f1bded15"
       }
     },
     {
@@ -409,8 +472,8 @@
     {
       "copy": {
         "path": "main_window.py",
-        "bytes": 13108,
-        "sha256": "1cab357cad6b489b2778644b30d47dcc6fdb6823d3d1df5a214bdbaf59fb182d"
+        "bytes": 14353,
+        "sha256": "170bcc2a4ef294bf2c2fe7b22a21c908ad6f5978c8dbe7bce7e904374af46650"
       }
     },
     {
@@ -913,8 +976,8 @@
     {
       "copy": {
         "path": "pipeline_types.py",
-        "bytes": 1320,
-        "sha256": "c5555be5f38fce02b1af08e16445c258a7ae052a5f77f0ebbcd7ec0c2bd14c92"
+        "bytes": 1396,
+        "sha256": "0a9810befe8438e91b0828c4e401578760fd593ec6d36be93bc7e95afe6cf5b8"
       }
     },
     {
@@ -934,8 +997,8 @@
     {
       "copy": {
         "path": "reader_source.py",
-        "bytes": 33584,
-        "sha256": "3ca89a415aa036ba11e7dda07a43cea06ef9fcbacfd830be22d31c987ffe2855"
+        "bytes": 36358,
+        "sha256": "3bc828850a0d05f18eb29c3fa65224b1e2ca08f4136ef1d5d30ae952f8904584"
       }
     },
     {
@@ -955,15 +1018,15 @@
     {
       "copy": {
         "path": "recommendation_window.py",
-        "bytes": 12220,
-        "sha256": "5630a9fbf3f92a493d911fa450b308a0748af597f705566e99ebb83462a63618"
+        "bytes": 14805,
+        "sha256": "dd1118bdb4de74f66672ac08cb083c43809ae4e073804c440b836b0d2bc1bfbe"
       }
     },
     {
       "copy": {
         "path": "release.json",
         "bytes": 111,
-        "sha256": "b1f7faaf0e797d6a98ad6faa7e6a7a5cb68ea9bc6bc7bfec6b7fe8779f476259"
+        "sha256": "24b20131a1d49a2185bd7ed1f6083b0f933f978b7eee8fce116fcadbb5b0a36b"
       }
     },
     {
@@ -983,15 +1046,15 @@
     {
       "copy": {
         "path": "rotation_policy.py",
-        "bytes": 3847,
-        "sha256": "2086c933e373066958b6f17ad8f2ac193f58c4c5e6ffd4862277629079ee4cce"
+        "bytes": 3706,
+        "sha256": "c82aa775fd0a0b2467e5f771e0032f0d5d90f1b75b7490c29a7260b25527e375"
       }
     },
     {
       "copy": {
         "path": "runtime_metadata.json",
-        "bytes": 623,
-        "sha256": "a6e16960bb38c2008b522c279eba7e796efea8310969227178fbe7c6fcaf8ca7"
+        "bytes": 652,
+        "sha256": "063100231bf724915cb42b9d83f905ab8ba25080022dea205cae1a22be0961e9"
       }
     },
     {
@@ -1025,8 +1088,8 @@
     {
       "copy": {
         "path": "setup_dialogs.py",
-        "bytes": 7161,
-        "sha256": "7ca793cb5930dc7659c09c1bc0c9294575e12ee9d9b9505d4970ff5c2566c275"
+        "bytes": 6900,
+        "sha256": "695da3c1136bba0a142516a82ce78270277f4fe6b38ff0fcd244ac0b3c15e761"
       }
     },
     {
@@ -1046,8 +1109,8 @@
     {
       "copy": {
         "path": "shadow_priest_core.py",
-        "bytes": 19644,
-        "sha256": "d4db8ace40c2d6ab1e85e5f5e2d6f3403b3296202e7c544c83062642193eaffc"
+        "bytes": 20518,
+        "sha256": "241c7c52c6c5f8a845e6f51b74669f80e3ecb0e84fa660845edded899fb01b23"
       }
     },
     {
@@ -1075,7 +1138,7 @@
       "copy": {
         "path": "SOURCE.txt",
         "bytes": 950,
-        "sha256": "9d549dfa0bf7596d978dae5ef1112b1e86d8274a35de5ea7bca7fcb19f4f4c9d"
+        "sha256": "b0a8ecdf294e4b632906be11138a60eb35da51346505400afd16b6bfb3f451b7"
       }
     },
     {
@@ -1116,15 +1179,15 @@
     {
       "copy": {
         "path": "strict_profile_store.py",
-        "bytes": 10120,
-        "sha256": "af286af52963c399982c8dd6499f649ed6eeaebc99f990c0ae317d692367894d"
+        "bytes": 10126,
+        "sha256": "8bca3792034ebe9f73d029abc1cecce98a7b171046f871c706d303a6c82deb34"
       }
     },
     {
       "copy": {
         "path": "strict_runtime_profile.py",
-        "bytes": 10641,
-        "sha256": "b91ba279f68bf1e99d53f0eb9737248257180e74cffa98d46240b7ebefe64fad"
+        "bytes": 12114,
+        "sha256": "9b49c05356e89843767bd52448f28db3f22742669ba3dc453417099891af2151"
       }
     },
     {
@@ -1166,7 +1229,7 @@
       "copy": {
         "path": "THIRD_PARTY_NOTICES.txt",
         "bytes": 2686,
-        "sha256": "8b0adfa610778a97e6dd639150989af0fbeb5777a367ca32318a4d92f9849ae6"
+        "sha256": "00f9e37182a68b6aa289db445e26eef85a87f15d87b0df72319841498a35a9b0"
       }
     },
     {
@@ -1235,15 +1298,15 @@
     {
       "copy": {
         "path": "visual_runtime/runtime_lock.json",
-        "bytes": 379262,
-        "sha256": "235621f0d471cf6ce96f38405a90231932d9caf95c67f9414c4a69346678e7c9"
+        "bytes": 379930,
+        "sha256": "9dbddbbbf5f043040cd8d9e59f55abaaa85bcd11eb427797b4fef139ba0f9f6c"
       }
     },
     {
       "copy": {
         "path": "发布候选说明.txt",
-        "bytes": 1413,
-        "sha256": "d0ac550b3d370fe3ee5c52009685fc0d025a782f96a7c127960a84277ad49b32"
+        "bytes": 1547,
+        "sha256": "27086bad8abd47269ddc1ecd3dc84aed80702d3b7def82b23f3d5428c8252bc1"
       }
     },
     {
@@ -1271,7 +1334,7 @@
       "copy": {
         "path": "点我启动.exe",
         "bytes": 72192,
-        "sha256": "646edb59a7d9038023d014b2e533692190a757b53c7f4ca334ba92e80581513b"
+        "sha256": "4464d1bf934999f28921ccc33706f4a3c87b3b819d2b88206b77f072a784c889"
       }
     },
     {

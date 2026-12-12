@@ -1,4 +1,4 @@
-Portable build workflow — RyoGeese 0.1.0-beta.5
+Portable build workflow — RyoGeese 0.1.0-beta.6
 
 The app/ directory contains Python source, frozen configuration/reference data,
 the OCR model, visual supervision, and the shipped CUDA source/PTX. native/

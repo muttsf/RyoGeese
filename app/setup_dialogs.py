@@ -41,8 +41,9 @@ class DraftDialog:
         self.window.grab_release();self.window.destroy();setattr(self.ui,self.attribute,None)
 
 class SimcDialog(DraftDialog):
-    def __init__(self,ui):
+    def __init__(self,ui,previous_text):
         super().__init__(ui,'导入 SIMC',760,520,'simc_dialog')
+        self.previous_text=previous_text
         editor=ttk.Frame(self.body);editor.grid(row=0,column=0,sticky='nsew')
         editor.columnconfigure(0,weight=1);editor.rowconfigure(0,weight=1)
         self.text=tk.Text(editor,wrap='none',font=('Consolas',11),bg='white',fg='#171717',insertbackground='#171717',undo=True,bd=1,relief='solid',padx=8,pady=8)
@@ -68,7 +69,7 @@ class SimcDialog(DraftDialog):
 
     def previous(self):
         try:
-            text=self.ui.owner.saved_simc_text()
+            text=self.previous_text()
             if text is None:raise ValueError('没有保存的SIMC记录。')
             self.text.delete('1.0','end');self.text.insert('1.0',text);self.error.set('')
         except (OSError,ValueError,KeyError,TypeError) as exc:self.error.set('载入上次失败：'+str(exc))
@@ -77,21 +78,21 @@ class SimcDialog(DraftDialog):
         try:
             if self.ui.import_simc(self.text.get('1.0','end-1c')):self.close()
             else:self.error.set(getattr(self.ui,'import_error','') or self.ui.result_text)
-        except (OSError,ValueError,KeyError,TypeError) as exc:self.error.set(str(exc))
+        except (OSError,ValueError,KeyError,TypeError,IndexError) as exc:self.error.set(str(exc))
 
 class KeyMappingDialog(DraftDialog):
-    def __init__(self,ui):
+    def __init__(self,ui,labels,values,on_save,unlearned_skills=()):
         super().__init__(ui,'技能按键',780,460,'keys_dialog')
         fields=ttk.Frame(self.body);fields.grid(row=0,column=0,sticky='nsew')
         fields.columnconfigure(0,weight=1);fields.columnconfigure(1,weight=1)
         self.variables={};self.inputs={}
-        buttons,labels=ui.template.button_spec()
-        self.unlearned_skills=unlearned_key_skills(ui)
-        for index,skill in enumerate(buttons):
+        self.on_save=on_save
+        self.unlearned_skills=unlearned_skills
+        for index,skill in enumerate(labels):
             group=ttk.Frame(fields,padding=(0,5,16,5));group.grid(row=index//2,column=index%2,sticky='ew');group.columnconfigure(0,weight=1)
             text=labels[skill]+('（当前天赋未选，无需填写）' if skill in self.unlearned_skills else '')
             ttk.Label(group,text=text,wraplength=210).grid(row=0,column=0,sticky='w',padx=(0,10))
-            value=tk.StringVar(value=ui.key_vars[skill].get());entry=ttk.Entry(group,textvariable=value,width=8,font=('Segoe UI',11))
+            value=tk.StringVar(value=values.get(skill,''));entry=ttk.Entry(group,textvariable=value,width=8,font=('Segoe UI',11))
             entry.grid(row=0,column=1,sticky='e',ipady=3);self.variables[skill]=value;self.inputs[skill]=entry
             if skill in self.unlearned_skills:entry.state(['disabled'])
         self.cancel_button=ttk.Button(self.actions,text='取消',command=self.close);self.cancel_button.grid(row=0,column=1,padx=(8,8))
@@ -100,10 +101,6 @@ class KeyMappingDialog(DraftDialog):
 
     def commit(self):
         try:
-            if self.ui.step_locks[2]:raise ValueError('请返回主页面完成插件定位。')
-            values=self.ui.template.expand_keys({skill:value.get() for skill,value in self.variables.items()})
-            self.ui.owner.save_key_draft(values)
-            for skill in self.variables:self.ui.key_vars[skill].set(values[skill])
-            self.ui.keys_visited=True;self.ui.owner.update_controls()
+            self.on_save({skill:value.get() for skill,value in self.variables.items()})
             self.close()
         except (OSError,ValueError,KeyError,TypeError) as exc:self.error.set(str(exc))

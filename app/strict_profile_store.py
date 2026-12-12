@@ -59,8 +59,8 @@ class CandidateStore:
             raise ValueError('CANDIDATE_STORE_PROFILE_TEMPLATE')
         setup = None
         if 'setup' in data:
-            from strict_runtime_profile import recheck_bundle
-            setup = recheck_bundle(data['setup'])
+            from strict_runtime_profile import load_saved_bundle
+            setup = load_saved_bundle(data['setup'])
             if canonical(setup['candidate']) != canonical(candidate):
                 raise ValueError('CANDIDATE_STORE_SETUP_IDENTITY')
         return candidate, setup

@@ -1,4 +1,4 @@
-Third-party notices and licence scope — RyoGeese 0.1.0-beta.5
+Third-party notices and licence scope — RyoGeese 0.1.0-beta.6
 
 Project-owned code is GPL-3.0-only; see LICENSE.txt and LICENSING.txt.
 No project licence changes the original terms of third-party components.

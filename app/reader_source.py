@@ -6,6 +6,7 @@ live capture, and this entry does not admit a desktop reader or inherit CAL.
 """
 from copy import deepcopy
 from dataclasses import asdict, replace
+from decimal import Decimal
 import json
 import math
 import re
@@ -228,6 +229,52 @@ def _rows(packet, binding, frame, producer_session):
     return visible._rows(fields, readers.field_names(binding['profileId'])), fields
 
 
+def _apply_timing(report, packet, template, rows):
+    facts = report['observation']['facts']
+    def put(key, value, fields, reason):
+        facts[key] = dict(value=value, status='known', reason=reason)
+        report['origins'][key] = dict(fields=fields, rule=reason)
+
+    if template == SHADOW:
+        # In build 71319, 450193 is the visible eight-second self aura that
+        # summons the Rift, with the same duration modifiers as driver 459314.
+        present = visible._aura_presence(rows['D1.presence'], rows['D1.seconds'])
+        if present is not None:
+            put('rift_up', present, ['D1.presence', 'D1.seconds'], 'VISIBLE_ENTROPIC_RIFT_SUMMON_AURA')
+    timing = packet.get('timing')
+    if type(timing) is not dict or timing.get('schema') != 'dash-timing/1':
+        return
+    haste = [timing.get(field) for field in ('meleeHaste', 'spellHaste')]
+    if all(type(v) is str and re.fullmatch(r'-?(?:0|[1-9][0-9]{0,2})\.[0-9]{2}', v) for v in haste):
+        rate = max(map(Decimal, haste))
+        if rate >= -50:
+            # SimC uses the faster of melee and spell haste, floors to whole
+            # milliseconds and clamps at 750 ms. Respect the display rounding.
+            def gcd(percentage):
+                return str(Decimal(max(750, int(150000 / (100 + percentage)))) / 1000)
+            put('gcd_max', dict(lower=gcd(rate + Decimal('0.005')), upper=gcd(rate - Decimal('0.005')),
+                                lower_open=False, upper_open=False),
+                ['timing.meleeHaste', 'timing.spellHaste'], 'CURRENT_HASTE_GCD_MILLISECONDS')
+
+    key = 'madness.remaining' if template == SHADOW else 'own_cd.summon_demonic_tyrant'
+    if template == SHADOW and facts['madness.present']['value'] is not True:
+        return
+    coarse = facts[key]['value']
+    token = timing.get('seconds')
+    if coarse is None or type(token) is not str or not re.fullmatch(r'(?:0|[1-9][0-9]{0,2})\.[0-9]{2}', token):
+        return
+    # Only refine a timer when both visible displays agree in this frame.
+    # The decimal display rounds to nearest; the original timer rounds up/down.
+    center = Decimal(token)
+    lo = max(Decimal(coarse['lower']), center - Decimal('0.005'))
+    hi = min(Decimal(coarse['upper']), center + Decimal('0.005'))
+    lo_open = lo == Decimal(coarse['lower']) and coarse['lower_open']
+    hi_open = hi == Decimal(coarse['upper']) and coarse['upper_open']
+    if lo < hi or (lo == hi and not lo_open and not hi_open):
+        fields = report['origins'][key]['fields'] + ['timing.seconds']
+        put(key, dict(lower=str(lo), upper=str(hi), lower_open=lo_open, upper_open=hi_open),
+            fields, 'CONFIRMED_DECIMAL_DURATION')
+
 def _source_gate(rows, slot, base_id):
     values = {part: rows[f'S{slot}.{part}']['value']
               for part in ('current_id', 'k_current', 'usable', 'no_power')}
@@ -370,6 +417,7 @@ def _project_reader(request, candidate, expected_frame, *, reader_binding, produ
     if target_unconfirmed and checked['template'] == SHADOW:
         options['unconfirmed_target_validation'] = True
     report = project(source_request, checked, frame, **options)
+    _apply_timing(report, packet, checked['template'], rows)
     gates = []
     for slot, (base_id, skill) in enumerate(zip(readers.ACTION_BASE_IDS[profile],
                                                _SKILLS[checked['template']]), 1):

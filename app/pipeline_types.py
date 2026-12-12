@@ -53,3 +53,6 @@ class View:
     stopped: bool
     details_json: object = None
     single_bolt_hint: bool = False
+    note: str = ''
+    auxiliary_hint: str = ''
+    movement_hint: str = ''

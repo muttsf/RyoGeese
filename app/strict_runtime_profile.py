@@ -124,23 +124,55 @@ def build_source_trial_bundle(candidate, keys=None, mode='auto', *, rotation_pol
     return dict(identity=sha(canonical(body)), **body)
 
 
+def load_saved_bundle(bundle):
+    policy = bundle.get('rotation_policy') if type(bundle) is dict else None
+    version = policy.get('version') if type(policy) is dict else None
+    if version not in ('common-st-buttons-r1', 'common-st-buttons-r2'):
+        return recheck_bundle(bundle)
+    # Validate the complete r1/r2 record, including its original identity,
+    # before carrying imported character, mode and bindings into the new APL.
+    current = _rebuild_bundle(bundle, rotations.POLICY_VERSION)
+    legacy = dict(current)
+    del legacy['identity']
+    old = dict(current['rotation_policy'], version=version)
+    old['rotation_revision'] = old['rotation_revision'].removesuffix('r3') + version.rsplit('-', 1)[1]
+    if bundle['template'] == SHADOW:
+        omissions = list(old['omissions'])
+        omissions.insert(1, 'tentacle_two_gcd_cap_window')
+        if version == 'common-st-buttons-r1':
+            omissions[1:1] = ['madness_gcd_refresh_window', 'madness_entropic_rift_timing_branch']
+        old['omissions'] = omissions
+    elif version == 'common-st-buttons-r1':
+        old['omissions'] = ['dogs_reign_window_gcd_offsets']
+    legacy.update(rotation_policy=old, rotation_revision=old['rotation_revision'])
+    if canonical(bundle) != canonical(dict(identity=sha(canonical(legacy)), **legacy)):
+        raise ValueError('STRICT_SOURCE_TRIAL_BUNDLE_RECHECK_FAILED')
+    return current
+
+
 def recheck_bundle(bundle):
     rotation_policy_version = None
     if type(bundle) is dict and 'rotation_policy' in bundle:
         rotation_policy_version = rotations.check_policy(
             bundle['rotation_policy'], recheck_record(bundle.get('candidate')))['version']
+    rebuilt = _rebuild_bundle(bundle, rotation_policy_version)
+    if canonical(bundle) != canonical(rebuilt):
+        if rebuilt['schema'] == TRIAL_SCHEMA:
+            raise ValueError('STRICT_SOURCE_TRIAL_BUNDLE_RECHECK_FAILED')
+        raise ValueError('STRICT_OFFLINE_BUNDLE_RECHECK_FAILED')
+    return rebuilt
+
+
+def _rebuild_bundle(bundle, rotation_policy_version):
     if type(bundle) is dict and bundle.get('schema') == TRIAL_SCHEMA:
         template = bundle.get('template')
         check_scope(bundle.get('readiness_scope'), template)
         context = check_source_context(bundle.get('source_context'), template)
         source_trial = check_source_trial(bundle.get('source_reader'), template)
-        rebuilt = build_source_trial_bundle(bundle.get('candidate'), bundle.get('keys'), bundle.get('mode'),
-                                            rotation_policy_version=rotation_policy_version,
-                                            source_trial_preset=source_trial['preset'],
-                                            source_context_policy=context['version'])
-        if canonical(bundle) != canonical(rebuilt):
-            raise ValueError('STRICT_SOURCE_TRIAL_BUNDLE_RECHECK_FAILED')
-        return rebuilt
+        return build_source_trial_bundle(bundle.get('candidate'), bundle.get('keys'), bundle.get('mode'),
+                                         rotation_policy_version=rotation_policy_version,
+                                         source_trial_preset=source_trial['preset'],
+                                         source_context_policy=context['version'])
     if type(bundle) is not dict or bundle.get('schema') != SCHEMA:
         raise ValueError('STRICT_OFFLINE_BUNDLE_REQUIRED')
     readiness_policy = None
@@ -149,14 +181,11 @@ def recheck_bundle(bundle):
     source_context_policy = None
     if 'source_context' in bundle:
         source_context_policy = check_source_context(bundle['source_context'], bundle.get('template'))['version']
-    rebuilt = build_offline_bundle(bundle.get('candidate'), bundle.get('keys'), bundle.get('mode'),
-                                   field_schema=bundle.get('field_schema'),
-                                   readiness_policy=readiness_policy,
-                                   source_context_policy=source_context_policy,
-                                   rotation_policy_version=rotation_policy_version)
-    if canonical(bundle) != canonical(rebuilt):
-        raise ValueError('STRICT_OFFLINE_BUNDLE_RECHECK_FAILED')
-    return rebuilt
+    return build_offline_bundle(bundle.get('candidate'), bundle.get('keys'), bundle.get('mode'),
+                                field_schema=bundle.get('field_schema'),
+                                readiness_policy=readiness_policy,
+                                source_context_policy=source_context_policy,
+                                rotation_policy_version=rotation_policy_version)
 
 
 def apply_offline_profile(bundle, revision):

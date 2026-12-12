@@ -63,6 +63,15 @@ app/foundation/simc_runtime/talent_core.py
 app/foundation/simc_runtime/talent_model.py
 app/foundation/timing_bounds.py
 app/foundation/verified_timing.py
+app/havoc/catalog.json
+app/havoc/frame.py
+app/havoc/keyboard.py
+app/havoc/priority.py
+app/havoc/profile.py
+app/havoc/session.py
+app/havoc/single_target.apl
+app/havoc/window.py
+app/havoc/yolo.py
 app/icon_dialog.py
 app/icon_pack.py
 app/icon_rules.json
@@ -153,6 +162,10 @@ app/reader/gpu/LICENSE.txt
 app/reader/gpu/dash.cu
 app/reader/gpu/dash.ptx
 app/reader/gpu/dash.ptx.source.sha256
+app/reader/gpu/havoc_zero.cu
+app/reader/gpu/havoc_zero.ptx
+app/reader/gpu/havoc_zero.ptx.source.sha256
+app/reader/havoc_st.json
 app/reader/shadow_l18_sources.json
 app/reader/upstream/ch_PP-OCRv4_rec_mobile.onnx
 app/reader/upstream/current_font_states.json
@@ -222,6 +235,7 @@ native/DiagnosticChecks.cs
 native/FailureSamples.cs
 native/FrameBank.cs
 native/GpuDash.csproj
+native/HavocReader.cs
 native/LICENSING.txt
 native/Live.cs
 native/Locator.cs

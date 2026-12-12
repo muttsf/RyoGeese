@@ -10,7 +10,8 @@ internal sealed record EffectPresenceFailure(string field,double?[] icon,double?
     string rawText,bool truncated,double? confidence,double iconPresentMinimum,double iconAbsentMaximum,double nameAbsentMaximum,double ocrMinimum);
 internal sealed record ReaderFailureEvidence(string schema,SourceIdFailure[] sourceIds,EffectPresenceFailure[] effects);
 internal record ReadResult(Fact[] facts,Geometry geometry,string[] faults,double milliseconds,RetryTrace[]? retries=null,
-    ReaderFailureEvidence? failureEvidence=null);
+    ReaderFailureEvidence? failureEvidence=null, TimingRead? timing=null);
+internal sealed record TimingRead(string schema,string? meleeHaste,string? spellHaste,string? seconds);
 internal sealed partial class Reader:IDisposable
 {
     readonly JsonElement layout;
@@ -45,6 +46,7 @@ internal sealed partial class Reader:IDisposable
         layout=assets.GetProperty("layout");this.kernels=kernels;
         this.profile.ValidateLayout(layout);
         cells=this.profile.ReadCells(layout);
+        if(this.profile.HasSources)cells=cells.Concat(new[]{"timing_id","timing_melee","timing_spell","timing_seconds"}).ToArray();
         cellRows=cells.Select(x=>x.Split('_')[0]).ToArray();
         captions=this.profile.CaptionCells(layout);
         indices=cells.Select((name,i)=>(name,i)).ToDictionary(x=>x.name,x=>x.i);
@@ -84,7 +86,12 @@ internal sealed partial class Reader:IDisposable
         return(owned,document.RootElement.Clone());
     }
     internal double Warm()=>ocr.Warm();
-    double[] Rect(string key)=>layout.GetProperty("cells").GetProperty(key).EnumerateArray().Select(x=>x.GetDouble()).ToArray();
+    double[] Rect(string key)=>key switch {
+        "timing_id"=>new double[]{368,96,56,24}, "timing_melee"=>new double[]{368,152,56,24},
+        "timing_spell"=>new double[]{368,124,56,24},
+        "timing_seconds"=>new double[]{368,40,56,24},
+        _=>layout.GetProperty("cells").GetProperty(key).EnumerateArray().Select(x=>x.GetDouble()).ToArray()
+    };
     static double[] ArrayRect(JsonElement e)=>e.EnumerateArray().Select(x=>x.GetDouble()).ToArray();
     internal ReadResult Read(DeviceBuffer image,int w,int h,Geometry geometry,ReaderFrameRef? frame) {
         if(!profile.HasSources)return ReadCore(image,w,h,geometry);
@@ -130,6 +137,8 @@ internal sealed partial class Reader:IDisposable
         if(profile.HasSources)foreach(var row in layout.GetProperty("sourceRows").EnumerateObject())
             foreach(var cell in row.Value.GetProperty("fullCells").EnumerateObject())
                 checks.Add((row.Name+":"+cell.Name,1,geometry.Pixels(Rect(cell.Value.GetString()!)),0));
+        if(profile.HasSources)foreach(var key in new[]{"timing_id","timing_melee","timing_spell","timing_seconds"})
+            checks.Add((key,1,geometry.Pixels(Rect(key)),0));
         foreach(var key in new[]{"C1label","C1value","C1locator","C2label","C2current","C2max"})checks.Add((key,1,geometry.Pixels(Rect(key)),0));
         foreach(var col in new (string,int)[]{("AB",145),("BC",287),("CD",431)}){
             int y=(int)Math.Round(geometry.Top+geometry.Scale*20),end=(int)Math.Round(geometry.Top+geometry.Scale*288);
@@ -271,7 +280,30 @@ internal sealed partial class Reader:IDisposable
                 reason="GPU_JOINT_SOURCE_CURRENT_ID";
             facts.Add(new(name,scope,status,status=="known"?value:null,reason,token.Text,token.Confidence));
         }
-        return new(facts.ToArray(),geometry,global.ToArray(),timer.Elapsed.TotalMilliseconds,traces.ToArray(),failureEvidence);
+        TimingRead? timing=null;
+        if(profile.HasSources && sourceIdentity?.IsMatched==true) {
+            string? ReadTiming(string key) {
+                int index=indices[key];
+                var token=tokens.GetValueOrDefault(index);
+                if(rowFault.ContainsKey(key)||token is null||!double.IsFinite(token.Confidence)||
+                    token.Confidence<calibration.OcrMinimum)return null;
+                int offset=index*12;
+                // A decimal point can have fewer than the six pixels needed to
+                // count as a component. Its literal must still be read by OCR.
+                int required=token.Text.Count(char.IsAsciiDigit);
+                if(meta[offset+1]!=0||meta[offset+4]!=0||required==0||meta[offset+3]<required||
+                    meta[offset+3]>2*token.Text.Length)return null;
+                return token.Text;
+            }
+            if(ReadTiming("timing_id")=="217") {
+                string? DecimalCell(string key) {
+                    var v=ReadTiming(key);
+                    return v!=null&&System.Text.RegularExpressions.Regex.IsMatch(v,@"\A-?(?:0|[1-9][0-9]{0,2})\.[0-9]{2}\z")?v:null;
+                }
+                timing=new("dash-timing/1",DecimalCell("timing_melee"),DecimalCell("timing_spell"),DecimalCell("timing_seconds"));
+            }
+        }
+        return new(facts.ToArray(),geometry,global.ToArray(),timer.Elapsed.TotalMilliseconds,traces.ToArray(),failureEvidence,timing);
     }
     internal static ReaderFailureEvidence? SourceIdFailureEvidence(
         IReadOnlyList<SourcePanelIdentityMatcher.IdObservation> ids,IReadOnlyList<string> faults) {
