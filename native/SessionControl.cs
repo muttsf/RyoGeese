@@ -61,11 +61,15 @@ internal static class SessionAssets
             return doc;
         }catch{doc.Dispose();throw;}
     }
-    internal static ReaderBinding? ConsumeReady(string file,string root,int interval,int seconds) {
+    internal static ReaderBinding? ConsumeReady(string file,string root,int interval,int seconds,bool havoc=false) {
         if(interval!=500||(seconds!=0&&seconds<5)||seconds>3600)throw new ArgumentOutOfRangeException("LIVE_CONFIG_BOUNDS");
         using var ready=JsonDocument.Parse(File.ReadAllText(file));var r=ready.RootElement;
         if(r.GetProperty("candidateRoot").GetString()!=root||r.GetProperty("intervalMs").GetInt32()!=interval||r.GetProperty("seconds").GetInt32()!=seconds||r.GetProperty("humanReady").GetBoolean()!=true)
             throw new InvalidOperationException("READY_BINDING_MISMATCH");
+        bool hasHavoc=r.TryGetProperty("havocLayout",out var layout);
+        if(hasHavoc!=havoc || (havoc && (layout.ValueKind!=JsonValueKind.String || layout.GetString()!="havoc-visual/1" ||
+            r.TryGetProperty("readerProfile",out _) || r.TryGetProperty("sourceReaderTrial",out _))))
+            throw new InvalidOperationException("HAVOC_READY_BINDING_MISMATCH");
         var age=DateTimeOffset.UtcNow-DateTimeOffset.Parse(r.GetProperty("readyUTC").GetString()!,System.Globalization.CultureInfo.InvariantCulture);
         if(age<TimeSpan.Zero||age>TimeSpan.FromMinutes(3))throw new InvalidOperationException("READY_NOT_CURRENT");
         // CreateNew consumes exactly once, including a later startup failure; no automatic retry.

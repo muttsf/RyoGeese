@@ -10044,8 +10044,8 @@
     },
     {
       "path": "reader/bin/GpuDash.dll",
-      "bytes": 325120,
-      "SHA256": "0a7965dfdec697a3d2fddf7f03978ce645755e176593ccbf8b4a36171fa61d34"
+      "bytes": 339456,
+      "SHA256": "7b6869783788944a09d559a144765ad79612e3fae467e6be8cf0794e9b0713ca"
     },
     {
       "path": "reader/bin/GpuDash.runtimeconfig.json",
@@ -10148,9 +10148,29 @@
       "SHA256": "44ac51fcb4a2dd5077086ba2b3bc900e5ed38b0921cf4fbec3291cd67aa5c6c3"
     },
     {
+      "path": "reader/gpu/havoc_zero.cu",
+      "bytes": 4700,
+      "SHA256": "2ae839d2379f1ff36563c22a681efffe5e67f9b85130b6ebb52edfd26f36fb42"
+    },
+    {
+      "path": "reader/gpu/havoc_zero.ptx",
+      "bytes": 116208,
+      "SHA256": "4654c59fece96f03d963e4ca40cedce6906fd95b125dd9d5fd08931992d4891f"
+    },
+    {
+      "path": "reader/gpu/havoc_zero.ptx.source.sha256",
+      "bytes": 64,
+      "SHA256": "55a1fba17d5a64e014c6a2feaef823f168adfbaad5596d359adfcc9c875b35fd"
+    },
+    {
       "path": "reader/gpu/LICENSE.txt",
       "bytes": 35149,
       "SHA256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "path": "reader/havoc_st.json",
+      "bytes": 7611,
+      "SHA256": "c3c7f97563c30e577ee7a3668ad53c37882c1383d004034d9431f7736414dedc"
     },
     {
       "path": "reader/shadow_l18_sources.json",

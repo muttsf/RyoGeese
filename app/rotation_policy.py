@@ -8,9 +8,9 @@ The caller rechecks a complete candidate before make_policy/check_policy.
 from collections.abc import Mapping
 from types import MappingProxyType
 
-POLICY_VERSION = 'common-st-buttons-r1'
-SHADOW_REVISION = 'shadow-voidweaver-common-st-buttons-r1'
-DEMONOLOGY_REVISION = 'demo-diabolist-common-st-buttons-r1'
+POLICY_VERSION = 'common-st-buttons-r3'
+SHADOW_REVISION = 'shadow-voidweaver-common-st-buttons-r3'
+DEMONOLOGY_REVISION = 'demo-diabolist-common-st-buttons-r3'
 _SCHEMA = 'rotation-policy/2'
 _SHADOW = 'priest.shadow.voidweaver.single'
 _DEMONOLOGY = 'warlock.demonology.diabolist.single'
@@ -18,15 +18,14 @@ _DEMONOLOGY = 'warlock.demonology.diabolist.single'
 _POLICIES = MappingProxyType({
     _SHADOW: (
         SHADOW_REVISION,
-        ('shield_death_bonus_branch', 'madness_gcd_refresh_window',
-         'madness_entropic_rift_timing_branch', 'tentacle_two_gcd_cap_window',
+        ('shield_death_bonus_branch',
          'tentacle_in_flight_refresh_guard', 'pain_in_flight_refresh_compensation',
          'separate_blast_spell_recommendation_identity'),
         ('mind_devourer', 'thought_harvester'),
     ),
     _DEMONOLOGY: (
         DEMONOLOGY_REVISION,
-        ('dogs_reign_window_gcd_offsets',),
+        (),
         (),
     ),
 })

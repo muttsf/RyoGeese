@@ -1,0 +1,527 @@
+{
+  "schema": "havoc-visual/1",
+  "spec": 577,
+  "version": 1217,
+  "cells": [
+    {
+      "key": "spec",
+      "rect": [
+        165,
+        2,
+        44,
+        21
+      ],
+      "kind": "identity"
+    },
+    {
+      "key": "version",
+      "rect": [
+        513,
+        2,
+        51,
+        21
+      ],
+      "kind": "identity"
+    },
+    {
+      "key": "zero_reference",
+      "rect": [
+        302,
+        2,
+        31,
+        21
+      ],
+      "kind": "reference"
+    },
+    {
+      "key": "metamorphosis.available",
+      "rect": [
+        80,
+        56,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "metamorphosis.cooldown",
+      "rect": [
+        112,
+        56,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "the_hunt.available",
+      "rect": [
+        80,
+        85,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "the_hunt.cooldown",
+      "rect": [
+        112,
+        85,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "eye_beam.available",
+      "rect": [
+        80,
+        114,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "eye_beam.cooldown",
+      "rect": [
+        112,
+        114,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "abyssal_gaze.available",
+      "rect": [
+        80,
+        143,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "abyssal_gaze.cooldown",
+      "rect": [
+        112,
+        143,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "essence_break.available",
+      "rect": [
+        80,
+        172,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "essence_break.cooldown",
+      "rect": [
+        112,
+        172,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "blade_dance.available",
+      "rect": [
+        80,
+        201,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "blade_dance.cooldown",
+      "rect": [
+        112,
+        201,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "death_sweep.available",
+      "rect": [
+        80,
+        230,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "death_sweep.cooldown",
+      "rect": [
+        112,
+        230,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "chaos_strike.available",
+      "rect": [
+        80,
+        259,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "chaos_strike.cooldown",
+      "rect": [
+        112,
+        259,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "annihilation.available",
+      "rect": [
+        234,
+        56,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "annihilation.cooldown",
+      "rect": [
+        266,
+        56,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "felblade.available",
+      "rect": [
+        234,
+        85,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "felblade.cooldown",
+      "rect": [
+        266,
+        85,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "immolation_aura.available",
+      "rect": [
+        234,
+        114,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "immolation_aura.cooldown",
+      "rect": [
+        266,
+        114,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "consuming_fire.available",
+      "rect": [
+        234,
+        143,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "consuming_fire.cooldown",
+      "rect": [
+        266,
+        143,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "reavers_glaive.available",
+      "rect": [
+        234,
+        172,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "reavers_glaive.cooldown",
+      "rect": [
+        266,
+        172,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "vengeful_retreat.available",
+      "rect": [
+        234,
+        201,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "vengeful_retreat.cooldown",
+      "rect": [
+        266,
+        201,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "arcane_torrent.available",
+      "rect": [
+        234,
+        230,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "arcane_torrent.cooldown",
+      "rect": [
+        266,
+        230,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "target.attackable",
+      "rect": [
+        392,
+        56,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "fury",
+      "rect": [
+        392,
+        85,
+        46,
+        24
+      ],
+      "kind": "number"
+    },
+    {
+      "key": "buff.metamorphosis.up",
+      "rect": [
+        392,
+        114,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "gcd.max",
+      "rect": [
+        392,
+        143,
+        46,
+        24
+      ],
+      "kind": "ms"
+    },
+    {
+      "key": "gcd.remains",
+      "rect": [
+        392,
+        172,
+        46,
+        24
+      ],
+      "kind": "ms"
+    },
+    {
+      "key": "charges",
+      "rect": [
+        392,
+        201,
+        46,
+        24
+      ],
+      "kind": "charges"
+    },
+    {
+      "key": "full_recharge_time",
+      "rect": [
+        392,
+        230,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "buff.reavers_glaive.up",
+      "rect": [
+        392,
+        259,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "buff.initiative.up",
+      "rect": [
+        523,
+        56,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "buff.eternal_hunt.up",
+      "rect": [
+        523,
+        85,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "buff.rending_strike.up",
+      "rect": [
+        523,
+        114,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "buff.glaive_flurry.up",
+      "rect": [
+        523,
+        143,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "debuff.reavers_mark.stack",
+      "rect": [
+        523,
+        172,
+        46,
+        24
+      ],
+      "kind": "stacks"
+    },
+    {
+      "key": "debuff.essence_break.up",
+      "rect": [
+        523,
+        201,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "buff.inertia_trigger.up",
+      "rect": [
+        523,
+        230,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "buff.demonsurge.remains",
+      "rect": [
+        523,
+        259,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "player.channeling",
+      "rect": [
+        234,
+        259,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "metamorphosis.cooling",
+      "rect": [
+        266,
+        259,
+        41,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "player.input_context",
+      "rect": [
+        356,
+        0,
+        44,
+        26
+      ],
+      "kind": "number"
+    }
+  ]
+}

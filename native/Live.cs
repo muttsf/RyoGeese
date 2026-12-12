@@ -5,14 +5,14 @@ using System.Text.Json.Nodes;
 namespace GpuDash;
 internal static class Live
 {
-    internal static int Run(string root,string ready,int interval,int seconds) {
-        var binding=SessionAssets.ConsumeReady(ready,root,interval,seconds);
+    internal static int Run(string root,string ready,int interval,int seconds,bool havoc=false) {
+        var binding=SessionAssets.ConsumeReady(ready,root,interval,seconds,havoc);
         void EmitRun(object packet,ReaderFailureEvidence? evidence=null)=>EmitBound(packet,binding,evidence);
         Console.InputEncoding=System.Text.Encoding.UTF8;Console.OutputEncoding=System.Text.Encoding.UTF8;
         using var control=new SessionControl();string session=Guid.NewGuid().ToString("N");long seq=0,revision=0;
         string stopReason="DURATION_COMPLETE";bool captureStopped=false;int exitCode=0;long started=Stopwatch.GetTimestamp();
         int hr=WindowsInterop.RoInitialize(1);System.Runtime.InteropServices.Marshal.ThrowExceptionForHR(hr);
-        Capture? capture=null;DeviceBuffer? image=null;TextureBridge? bridge=null;KernelModule? kernels=null;Reader? reader=null;
+        Capture? capture=null;DeviceBuffer? image=null;TextureBridge? bridge=null;KernelModule? kernels=null;Reader? reader=null;HavocReader? havocReader=null;
         long NextSeq()=>seq=checked(seq+1);
         void Clear(string reason) => EmitRun(new{kind="clear",session,seq=NextSeq(),revision=control.Revision,reason,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
         try {
@@ -20,9 +20,10 @@ internal static class Live
             using var assets=SessionAssets.Load(root,binding,out var actualAssetBytes);Cuda.InitializeLoader();
             var samples=new FailureSamples(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ready))!,"failure_samples"),assets.RootElement);
             bridge=new TextureBridge();kernels=new KernelModule(Path.Combine(root,"gpu","dash.cu"));
-            reader=new Reader(assets.RootElement,kernels,bridge.CudaDevice,Path.Combine(root,"证据"),binding?.Profile,binding,actualAssetBytes);
+            if(havoc)havocReader=new HavocReader(assets.RootElement,kernels,bridge.CudaDevice,root);
+            else reader=new Reader(assets.RootElement,kernels,bridge.CudaDevice,Path.Combine(root,"证据"),binding?.Profile,binding,actualAssetBytes);
             EmitRun(new{kind="initializing",session,phase="GPU_MODEL_WARMING",qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
-            double warmMs=reader.Warm();
+            double warmMs=havocReader?.Warm()??reader!.Warm();
             EmitRun(new{kind="initializing",session,phase="GPU_MODEL_READY",warmMs,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
             if(control.Stop.IsSet)throw new OperationCanceledException("USER_STOP_DURING_INITIALIZATION");
             nint gameWindow=WindowsInterop.ExactGameWindow(allowMinimized:true);
@@ -88,7 +89,7 @@ internal static class Live
                     // Frame ownership comes from this still-held capture lease.
                     // Revisions changing during the read retain the existing fence below.
                     var readerFrame=new ReaderFrameRef(session,revision,stamp.Generation,stamp.Ordinal);
-                    result=reader.Read(image,stamp.Region.Width,stamp.Region.Height,local,readerFrame);
+                    result=havocReader?.Read(image,stamp.Region.Width,stamp.Region.Height,local)??reader!.Read(image,stamp.Region.Width,stamp.Region.Height,local,readerFrame);
                     samples.Save(kernels,image,stamp.Region.Width,stamp.Region.Height,result,round);
                 }
                 long done=Stopwatch.GetTimestamp();double age=Stopwatch.GetElapsedTime(stamp!.ReceivedTicks,done).TotalMilliseconds;
@@ -97,9 +98,9 @@ internal static class Live
                 else {
                     if(Stopwatch.GetElapsedTime(started).TotalSeconds-lastMemoryAt>=1){try{mem=Memory.Snapshot("live");}catch(Exception ex){mem=new{error=ex.Message};}lastMemoryAt=Stopwatch.GetElapsedTime(started).TotalSeconds;}
                     EmitRun(new{kind="facts",session,seq=NextSeq(),revision,round,sourceOrdinal=stamp.Ordinal,generation=stamp.Generation,sourceAgeVerified=false,
-                        nativeFrameTicks=stamp.NativeTicks,receivedTicks=stamp.ReceivedTicks,copyQueuedTicks=stamp.CopyQueuedTicks,copyCompleteTicks=copyComplete,qpcTicks=done,qpcFrequency=Stopwatch.Frequency,
+                        sourceHwnd=(long)capture.Window,sourcePid=gamePid,nativeFrameTicks=stamp.NativeTicks,receivedTicks=stamp.ReceivedTicks,copyQueuedTicks=stamp.CopyQueuedTicks,copyCompleteTicks=copyComplete,qpcTicks=done,qpcFrequency=Stopwatch.Frequency,
                         plannedTicks=planned,wakeTicks=now,receivedAgeMs=age,readMs=result!.milliseconds,latenessMs=Stopwatch.GetElapsedTime(planned,now).TotalMilliseconds,
-                        skippedSlots=0,overrunRounds=overruns,captureArrivals=capture.Arrivals,gpuCopies=capture.Admitted,region=stamp.Region,geometry=globalGeometry,facts=result.facts,faults=result.faults,retries=result.retries,memory=mem,
+                        skippedSlots=0,overrunRounds=overruns,captureArrivals=capture.Arrivals,gpuCopies=capture.Admitted,region=stamp.Region,geometry=globalGeometry,facts=result.facts,timing=result.timing,faults=result.faults,retries=result.retries,memory=mem,
                         purpose="VISUAL_FACTS_TEST_NO_RECOMMENDATION_NO_GAME_INPUT"},result.failureEvidence);
                 }
                 if(pendingCrop!=null&&control.Revision==revision)capture.SetRegion(pendingCrop);
@@ -116,7 +117,7 @@ internal static class Live
         } finally {
             try{image?.Dispose();}catch(Exception ex){exitCode=3;stopReason+=";IMAGE_CLEANUP:"+ex.Message;}
             try{if(capture is not null){capture.Dispose();captureStopped=true;}}catch(Exception ex){exitCode=3;stopReason+=";CAPTURE_CLEANUP:"+ex.Message;}
-            foreach(var resource in new IDisposable?[]{reader,kernels,bridge})try{resource?.Dispose();}catch(Exception ex){exitCode=3;stopReason+=";GPU_CLEANUP:"+ex.Message;}
+            foreach(var resource in new IDisposable?[]{havocReader,reader,kernels,bridge})try{resource?.Dispose();}catch(Exception ex){exitCode=3;stopReason+=";GPU_CLEANUP:"+ex.Message;}
             Clear(stopReason);EmitRun(new{kind="stopped",session,reason=stopReason,captureStopped,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
             WindowsInterop.RoUninitialize();
         }

@@ -1,11 +1,12 @@
-RyoGeese 0.1.0-beta.5 安装候选说明
+RyoGeese 0.1.0-beta.6 安装说明
 
 软件源码：https://github.com/muttsf/RyoGeese
 软件下载：https://github.com/muttsf/RyoGeese/releases
 独立插件：https://github.com/muttsf/RyoGeese-Dash
 
-支持正式服 12.1.5 和 12.1.7 的已适配天赋导出。暗牧虚空编织者与恶魔术恶魔使徒的首领单体循环已在 12.1.7.71319 木桩实测。
+浩劫支持正式服 12.1.7，暗牧和恶魔术支持 12.1.5 和 12.1.7 的已适配导出。暗牧虚空编织者与恶魔术恶魔使徒的首领单体循环已在 12.1.7.71319 木桩实测。
 插件单独安装维护，软件不包含、不安装、不覆盖插件。
+浩劫已用奥达奇收割者、零套装角色完成单体木桩测试。请配套使用 Dash dev22。
 
 Windows 11及RTX5080已有实用测试；RTX30系及以上是理论兼容目标，非逐卡实测。
 AMD CPU没有品牌限制，AMD显卡暂无后端。需要支持本包CUDA12.9/PTX的驱动和

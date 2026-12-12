@@ -1,11 +1,31 @@
 """Compact equal setup cards; dialogs edit data, DesktopApp retains the rules."""
 import tkinter as tk
 from tkinter import ttk
-from setup_dialogs import SimcDialog,KeyMappingDialog
+from setup_dialogs import SimcDialog,KeyMappingDialog,unlearned_key_skills
 from templates import select_template,AVAILABLE
 
 BG='#f4f4f4';CARD='#ffffff';FG='#171717';MUTED='#666666';LINE='#d0d0d0'
 LOCKED_BG='#e3e3e3';LOCKED_FG='#999999'
+
+
+def setup_cards(outer, titles):
+    cards = ttk.Frame(outer, style='Page.TFrame')
+    cards.grid(row=1, column=0, sticky='nsew')
+    cards.columnconfigure(0, weight=1)
+    frames, bodies = [], []
+    for row, title in enumerate(titles):
+        cards.rowconfigure(row, weight=1, uniform='steps')
+        card = tk.Frame(cards, bg=CARD, highlightbackground=LINE, highlightthickness=1, padx=18, pady=14)
+        card.grid(row=row, column=0, sticky='nsew', pady=(0,12))
+        card.grid_propagate(False)
+        card.columnconfigure(0, weight=1)
+        ttk.Label(card, text=title, font=('Microsoft YaHei UI',13,'bold')).grid(row=0, column=0, sticky='w')
+        body = ttk.Frame(card)
+        body.grid(row=1, column=0, sticky='ew', pady=(12,0))
+        body.columnconfigure(0, weight=1)
+        frames.append(card)
+        bodies.append(body)
+    return frames, bodies
 
 
 class MainWindow:
@@ -13,7 +33,7 @@ class MainWindow:
         self.root=root;self.owner=owner;self.confirmation_sound=confirmation_sound;self.template=owner.template
         self.source_text='';self.result_text='';self.simc_dialog=None;self.keys_dialog=None
         self.keys_visited=False;self.step_locks=None
-        root.title('RyoGeese · 双职业测试版' if getattr(owner,'source_trial',False) else 'RyoGeese');root.overrideredirect(False);root.resizable(True,True)
+        root.title('RyoGeese · 单体测试版' if getattr(owner,'policy',{}).get('havocTest') else 'RyoGeese · 双职业测试版' if getattr(owner,'source_trial',False) else 'RyoGeese');root.overrideredirect(False);root.resizable(True,True)
         root.geometry('960x780');root.minsize(820,720);root.configure(bg=BG)
         style=ttk.Style(root);style.theme_use('clam')
         style.configure('TFrame',background=CARD);style.configure('Page.TFrame',background=BG)
@@ -40,22 +60,13 @@ class MainWindow:
         header=ttk.Frame(self.outer,style='Page.TFrame');header.grid(row=0,column=0,sticky='ew',pady=(0,18));header.columnconfigure(0,weight=1)
         ttk.Label(header,text='RyoGeese',style='Page.TLabel',font=('Segoe UI',25,'bold')).grid(row=0,column=0,sticky='w')
         self.template_var=tk.StringVar(value=self._picker_label(self.template))
-        self.template_picker=ttk.Combobox(header,textvariable=self.template_var,values=tuple(self._picker_label(t) for t in AVAILABLE),state='readonly',width=18)
+        self.template_picker=ttk.Combobox(header,textvariable=self.template_var,values=tuple(self._picker_label(t) for t in AVAILABLE)+(('浩劫（测试版）',) if getattr(owner,'policy',{}).get('havocTest') else ()),state='readonly',width=18)
         self.template_picker.grid(row=0,column=1,padx=(8,8));self.template_picker.bind('<<ComboboxSelected>>',self._template_changed)
         self.icons_button=ttk.Button(header,text='导入图标包',command=self.open_icons);self.icons_button.grid(row=0,column=2,padx=(8,8))
         self.manual_button=ttk.Button(header,text='使用说明',command=owner.open_manual);self.manual_button.grid(row=0,column=3,padx=(0,8))
         self.logs_button=ttk.Button(header,text='打开日志',command=owner.open_logs);self.logs_button.grid(row=0,column=4)
-        cards=ttk.Frame(self.outer,style='Page.TFrame');cards.grid(row=1,column=0,sticky='nsew');cards.columnconfigure(0,weight=1)
-        self.step_cards=[]
         titles=('1  导入 SIMC','2  定位插件','3  技能定位','4  开始')
-        bodies=[]
-        for row,title in enumerate(titles):
-            cards.rowconfigure(row,weight=1,uniform='steps')
-            card=tk.Frame(cards,bg=CARD,highlightbackground=LINE,highlightthickness=1,padx=18,pady=14)
-            card.grid(row=row,column=0,sticky='nsew',pady=(0,12));card.grid_propagate(False);card.columnconfigure(0,weight=1)
-            ttk.Label(card,text=title,font=('Microsoft YaHei UI',13,'bold')).grid(row=0,column=0,sticky='w')
-            body=ttk.Frame(card);body.grid(row=1,column=0,sticky='ew',pady=(12,0));body.columnconfigure(0,weight=1)
-            self.step_cards.append(card);bodies.append(body)
+        self.step_cards,bodies=setup_cards(self.outer,titles)
         self.simc_status=tk.StringVar(value='未导入')
         ttk.Label(bodies[0],textvariable=self.simc_status,foreground=MUTED).grid(row=0,column=0,sticky='w')
         self.import_button=ttk.Button(bodies[0],text='导入SIMC',command=self.open_simc)
@@ -78,6 +89,10 @@ class MainWindow:
         self.apply_step_locks(False,False,False,False)
         root.protocol('WM_DELETE_WINDOW',owner.close)
 
+    def open_havoc(self):
+        from havoc.window import Window
+        self.havoc = Window(self.root)
+
     def _picker_label(self,template):
         label=getattr(self.owner,'picker_label',None)
         return label(template) if label else template.picker_label
@@ -90,6 +105,10 @@ class MainWindow:
         self.confirmed.set(False);self._keys_changed();self._source_status()
 
     def _template_changed(self,event=None):
+        if self.template_var.get()=='浩劫（测试版）':
+            self.template_var.set(self._picker_label(self.owner.template))
+            self.open_havoc()
+            return
         target=next((t for t in AVAILABLE if self._picker_label(t)==self.template_var.get()),None)
         try:
             if target is not None:self.owner.change_template(target.id)
@@ -131,7 +150,7 @@ class MainWindow:
 
     def open_simc(self):
         if 'disabled' in self.import_button.state():return None
-        if self.simc_dialog is None:self.simc_dialog=SimcDialog(self)
+        if self.simc_dialog is None:self.simc_dialog=SimcDialog(self,self.owner.saved_simc_text)
         else:self.simc_dialog.window.lift()
         return self.simc_dialog
 
@@ -142,11 +161,22 @@ class MainWindow:
 
     def open_keys(self):
         if 'disabled' in self.keys_button.state():return None
-        if self.keys_dialog is None:self.keys_dialog=KeyMappingDialog(self)
+        if self.keys_dialog is None:
+            buttons,labels=self.template.button_spec()
+            self.keys_dialog=KeyMappingDialog(self,{k:labels[k] for k in buttons},
+                {k:v.get() for k,v in self.key_vars.items()},self.save_key_mapping,unlearned_key_skills(self))
         else:self.keys_dialog.window.lift()
         self.keys_visited=True
         self.owner.update_controls()
         return self.keys_dialog
+
+    def save_key_mapping(self,values):
+        if self.step_locks[2]:raise ValueError('请返回主页面完成插件定位。')
+        expanded=self.template.expand_keys(values)
+        self.owner.save_key_draft(expanded)
+        for skill in values:self.key_vars[skill].set(expanded[skill])
+        self.keys_visited=True
+        self.owner.update_controls()
 
     def apply_step_locks(self,checked,located,valid_keys,busy,setup_only=False):
         can_set_keys=checked and (located or setup_only)

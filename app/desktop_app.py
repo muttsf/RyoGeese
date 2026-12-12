@@ -279,7 +279,7 @@ class DesktopApp:
         if not hasattr(self,'ui'):return
         self.preview=None
         self.ui.confirmed.set(False)
-        note=('双职业接线测试版；修改后需要重新核对，尚未完成20分钟循环对照。' if getattr(self,'source_trial',False) else
+        note=('单体测试版。修改天赋或装备后请重新核对。' if getattr(self,'source_trial',False) else
               '修改后需要重新核对；套装会自动识别。' if self.template.reader_enabled else '修改后需要重新核对；恶魔术当前仅用于配置准备。')
         self.ui.show_result('粘贴当前角色的 /simc 导出，再点击“核对SIMC”。\n'+note)
         self.update_controls()
@@ -330,7 +330,7 @@ class DesktopApp:
                     note = '已读取 12.1.7 导出，已匹配新版 SimC 单体优先级和装备目录。'
                 if 'rotation_policy' in bundle and bundle['rotation_policy']['action_families']:
                     note+='\n心灵震爆与替换形态共用一个按键，推荐合并显示；具体法术身份未知。'
-                self.ui.show_result(self.template.short_label+' · 双职业测试版\n'
+                self.ui.show_result(self.template.short_label+' · 单体测试版\n'
                     +tier_summary(candidate)+'\n'
                     '当前只支持已实现的单体方案；恶魔术非来源技能限已核零碎片费用配置。\n'
                     +note)
@@ -508,7 +508,7 @@ class DesktopApp:
             buttons,conflicts=self.template.collapse_keys(keys)
             for skill,value in buttons.items():self.ui.key_vars[skill].set(value)
             self.previous=bundle
-            self.ui.status.set('已载入测试配置，请重新核对SIMC。' if candidate else '双职业接线测试版：请导入SIMC。')
+            self.ui.status.set('已载入测试配置，请重新核对SIMC。' if candidate else '请选择专精并导入 SIMC。')
             if conflicts:self.ui.status.set('两种形态的按键不同，请重新填写共用按键；原记录保留。')
         except Exception as exc:
             self.ui.status.set('测试记录未载入，原文件保留：'+str(exc))

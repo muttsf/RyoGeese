@@ -7,9 +7,9 @@ var root=PackagePaths.Reader;
 Environment.SetEnvironmentVariable("CUDA_MODULE_LOADING","LAZY");
 Environment.SetEnvironmentVariable("CUDA_CACHE_PATH",Path.Combine(PackagePaths.UserCache,"cuda-cache"));
 Environment.SetEnvironmentVariable("CUDNN_LIB_CONFIG","FULL");
-if(args.Length==4&&args[0]=="--live") {
+if(args.Length==4&&(args[0]=="--live" || args[0]=="--havoc-live")) {
     Environment.SetEnvironmentVariable("DASH_OFFLINE_ORT_TRACE",null);
-    Environment.ExitCode=Live.Run(root,args[1],int.Parse(args[2]),int.Parse(args[3]));return;
+    Environment.ExitCode=Live.Run(root,args[1],int.Parse(args[2]),int.Parse(args[3]),args[0]=="--havoc-live");return;
 }
 if(args.Contains("--offline-diagnostic-bounds")){DiagnosticChecks.Bounds(root);return;}
 Cuda.InitializeLoader();
@@ -18,6 +18,23 @@ using var bridge=new TextureBridge();
 var phases=new List<object>{Memory.Snapshot("device_created_before_kernel")};
 using var module=new KernelModule(Path.Combine(root,"gpu","dash.cu"),args.Contains("--compile"));
 if(args.Contains("--compile")){Console.WriteLine("Offline CUDA kernel compiled; no capture.");return;}
+if(args.Length==4 && args[0]=="--havoc-offline") {
+    int w=int.Parse(args[1]),h=int.Parse(args[2]);
+    long bytes=new FileInfo(args[3]).Length;
+    if(bytes!=4L*w*h || bytes<=0)throw new InvalidDataException("HAVOC_FIXTURE_SIZE");
+    Locator.ValidateInput(w,h,(nuint)bytes);
+    using var frame=new DeviceBuffer(bytes);frame.Upload(File.ReadAllBytes(args[3]));
+    using var catalog=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root,"assets_v2.json")));
+    using var havoc=new HavocReader(catalog.RootElement,module,bridge.CudaDevice,root);
+    var geo=Locator.Find(module,frame,w,h);
+    havoc.Warm();
+    var samples=Enumerable.Range(0,4).Select(i=>havoc.Read(frame,w,h,geo)).ToArray();
+    Console.WriteLine(JsonSerializer.Serialize(new{geo,times=samples.Select(s=>s.milliseconds),result=samples.Last()}));
+    return;
+}
+if(args.SequenceEqual(new[]{"--compile-havoc-zero"})) {
+    using var zero=new KernelModule(Path.Combine(root,"gpu","havoc_zero.cu"),true);return;
+}
 if(args.Contains("--offline-diagnostic-gpu")){DiagnosticChecks.Gpu(root,bridge,module);return;}
 if(args.Contains("--offline-retry-guards")){OfflineChecks.RetryGuards();return;}
 if(args.Contains("--probe-zero")){OfflineChecks.Zero(root,bridge,module);return;}

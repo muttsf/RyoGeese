@@ -58,3 +58,14 @@ The packaged interpreter restored and re-imported both specializations and opene
 Replayed 617 Shadow and 484 Demonology decisions. The Infernal Bolt hint appeared on nine recorded observations.
 The packaged reader passed 45 offline diagnostic-boundary checks and the launcher passed --check.
 For exact downloadable bytes and SHA256 digests, see SHA256SUMS.txt on this release.
+
+0.1.0-beta.6, 2026-12-12
+Windows x64, Shadow Priest, Demonology Warlock and Havoc Demon Hunter.
+The desktop app samples Dash dev22 at 500 ms. The app and addon install separately.
+The build includes 2,235 files, with 2,023 dependency files checked against DEPENDENCIES.json.
+The packaged launcher passed --check. Isolated Tk tests covered all three choices,
+Havoc import and return, and Shadow/Demonology configuration restore and re-import.
+Offline replay of 929 Havoc observations used the same primary decisions as the R36 log.
+The in-game Havoc dummy test used the R36 candidate and an Aldrachi Reaver with zero set pieces.
+The public build opens the specialization picker on startup. It has no bundled game icons.
+For the distributed installer and corresponding source digests, see SHA256SUMS.txt on the release.

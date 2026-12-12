@@ -5,6 +5,7 @@ Unknown is a third truth value. A higher unknown action stops the list; a
 definitely false gate still skips it, even if another gate is unknown.
 """
 from dataclasses import dataclass, field
+from decimal import Decimal
 from types import MappingProxyType
 from typing import Mapping, Optional, Tuple
 from foundation.demonology_contract import (
@@ -46,7 +47,7 @@ class State:
     ready preserves observed source eligibility; a visible OK is own_cd only.
     The explicit readiness policy may use existing display/model checks for
     fixed non-source actions, without filling raw ready values or true gaps.
-    No live provider currently supplies ready or gcd_max.
+    The source reader supplies current readiness and an optional GCD interval.
     core is the confirmed current stack count, with no simulated reaction delay.
     """
     learned: Mapping
@@ -160,21 +161,6 @@ def _eligibility(state, skill, mode):
     return conjunction(*gates)
 
 
-def _common_dogs_window(reign, tyrant_cd):
-    # Explicit common-st-buttons-r1 reduction: retain original 20/12-second
-    # sides, omitting only their GCD offsets. Boundary advice can therefore
-    # differ from strict by a GCD; no GCD value is invented or put into State.
-    if reign is False:
-        return True
-    if reign is not True:
-        return None
-    early = compare(tyrant_cd, ">=", Interval.point("20"))
-    late = compare(tyrant_cd, "<=", Interval.point("12"))
-    if early is True or late is True:
-        return True
-    return False if early is False and late is False else None
-
-
 def recommend(state, mode="auto", *, rotation_policy_version=None):
     if not isinstance(state, State) or mode not in ("auto", "hold"):
         raise ValueError("INVALID_DEMONOLOGY_CALL")
@@ -185,6 +171,13 @@ def recommend(state, mode="auto", *, rotation_policy_version=None):
         return Decision("UNKNOWN", None, "SHARD_INPUT_OR_SUPPORTED_MAXIMUM_UNCONFIRMED", ())
     trace = []
     tyrant_cd = state.own_cd.get("summon_demonic_tyrant")
+    dogs_gcd = state.gcd_max
+    if rotation_policy_version is not None and dogs_gcd is None:
+        # Test the entire supported Dash haste domain, never a point estimate.
+        # reader_source._apply_timing accepts rates down to -50.00%, hence
+        # 750..3000 ms after display rounding and SimC's millisecond floor.
+        # Far from either boundary the result is independent of current haste.
+        dogs_gcd = Interval(Decimal('0.750'), Decimal('3.000'))
     # Literal battle-list order from the pinned APL, with no target-lifetime
     # branches, potions, external buffs, racials or item recommendations.
     # Both Demonbolt target_if/ordinary clauses choose the same strict-ST skill.
@@ -196,9 +189,7 @@ def recommend(state, mode="auto", *, rotation_policy_version=None):
         ("imp_lord", "grimoire_imp_lord", lambda: True),
         ("fel_ravager", "grimoire_fel_ravager", lambda: True),
         ("doomguard", "summon_doomguard", lambda: True),
-        ("dogs_reign_window", "call_dreadstalkers", lambda: (
-            _common_dogs_window(state.reign, tyrant_cd) if rotation_policy_version is not None else
-            dogs_window(state.reign, tyrant_cd, state.gcd_max))),
+        ("dogs_reign_window", "call_dreadstalkers", lambda: dogs_window(state.reign, tyrant_cd, dogs_gcd)),
         ("tyrant_five_shards", "summon_demonic_tyrant", lambda: state.shards == 5),
         ("single_target_implosion", "implosion", lambda: implosion_condition(state.imps, state.hell_back)),
         ("ruination", "ruination", lambda: True),
@@ -214,6 +205,11 @@ def recommend(state, mode="auto", *, rotation_policy_version=None):
         value = condition()
         answer = conjunction(eligible, value)
         trace.append(Step(rule, skill, value, eligible, answer))
+        if (rule == "dogs_reign_window" and rotation_policy_version is not None
+                and state.reign is True and value is None and tyrant_cd is not None):
+            # At a rounded or unreadable timing boundary, keep the confirmed
+            # filler until the timing window actually opens.
+            continue
         if answer is None:
             return Decision("UNKNOWN", None, "UNCONFIRMED:" + rule, tuple(trace))
         if answer:

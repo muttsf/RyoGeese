@@ -1,9 +1,8 @@
-"""Unwired strict sustained-single-target candidate for Shadow Voidweaver.
+"""Stateless sustained-single-target rules for Shadow Voidweaver.
 
 SPDX-License-Identifier: GPL-3.0-only
 Pinned d91a570 priest_shadow.simc; declared product omissions remain explicit.
 No history, timestamps, inferred haste, timer midpoints, flight estimates or IO.
-The live SessionEvaluator still uses the old core until admission is wired.
 """
 from dataclasses import dataclass, field
 import math
@@ -275,11 +274,10 @@ def recommend(profile, state, infusion_mode='auto', form_mode='auto', *,
     madness_condition = any_of(negate(state.madness.present), compare(state.madness.time, '<=', state.gcd_max),
                               capped, free, state.form_up,
                               all_of(state.rift_up, any_of(compare(cd('voidform'), '>=', Interval.point('75')), not talent['ancient_madness'])))
-    # The explicit common policy omits timing/flight optimizations; it does not
-    # claim that an unobserved GCD, rift, flight or shield is absent.
-    if common:
-        madness_condition = any_of(negate(state.madness.present), capped, state.form_up)
-    tentacle_condition = (any_of(refresh_v, None if state.tentacle_charges is None else state.tentacle_charges == 2)
+    # At one charge Dash shows the time to the next (last) charge. Promote
+    # only when the entire visible interval fits within two current GCDs.
+    # An unread or straddling optional timer does not block other spells.
+    tentacle_condition = (any_of(refresh_v, None if state.tentacle_charges is None else cap_window is True)
                           if common else any_of(all_of(refresh_v, negate(state.tentacle_in_flight)), cap_window))
     pain_condition = all_of(talent['invoked_nightmare'], refresh_p, state.touch.present if common else
                             any_of(state.touch.present, state.tentacle_in_flight))
@@ -352,8 +350,22 @@ def recommend(profile, state, infusion_mode='auto', form_mode='auto', *,
             continue
         result = all_of(ready, condition)
         trace.append(Step(rule, skill, condition, ready, result))
+        # Touch displays whole seconds rounded down. [6,7) straddles the
+        # 6.3 s refresh point. Defer this optional refresh to a confirmed
+        # window, without blanking the rotation or suppressing a cap dump.
+        if (common and rule in ('refresh_or_cap_tentacle', 'late_touch')
+                and ready is True and condition is None and state.touch.present is True
+                and state.touch.time == Interval(Decimal(6), Decimal(7), upper_open=True)
+                and profile.vt_refresh_limit in (Interval.point('6.3'),
+                                                  Interval.point(Decimal.from_float(6.3)))):
+            continue
         # Keep HP unknown in the trace. A confirmed filler can still be
         # recommended when only the execute threshold could not be read.
+        # A missing optional timing read should not stall an otherwise visible
+        # rotation. Advance only when all ordinary Madness triggers are false.
+        if (common and rule == 'madness' and condition is None and
+                any_of(negate(state.madness.present), capped, free, state.form_up) is False):
+            continue
         if result is None and common and skip_execute_without_hp and rule == 'execute_death' and state.hp_percent is None:
             continue
         if result is None:

@@ -56,7 +56,7 @@ ShowUninstDetails show
 
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "安装 RyoGeese"
-!define MUI_WELCOMEPAGE_TEXT "将软件安装到当前账户，保留已有SIMC、技能按键和日志。$\r$\n$\r$\nDash插件单独安装，本安装包不包含或修改插件。$\r$\n$\r$\n这是早期测试版本，目前支持暗牧单体推荐。"
+!define MUI_WELCOMEPAGE_TEXT "将软件安装到当前账户，保留已有SIMC、技能按键和日志。$\r$\n$\r$\nDash插件单独安装，本安装包不包含或修改插件。$\r$\n$\r$\n本测试版支持浩劫、暗牧和恶魔术的首领单体推荐。请配套使用 Dash dev22。"
 !define MUI_FINISHPAGE_TEXT "安装完成。可以从桌面或开始菜单打开RyoGeese。$\r$\n$\r$\n请先关闭旧版，再打开新版。"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${PAYLOAD_ROOT}\notices\INSTALL_TERMS.txt"
