@@ -1,12 +1,12 @@
 {
-  "version": "RYOGEESE-0.1.0-beta.6",
+  "version": "RYOGEESE-0.1.0-beta.7",
   "readingEnabled": true,
   "intervalMs": 500,
   "sessionSeconds": 0,
   "sourceTrialVersion": "source-desktop-r1",
   "sourceTrialPreset": "r64-source-geometry-r2",
-  "sourceTrialStatus": "THREE_SPEC_PUBLIC_BETA",
-  "sourceTrialNotes": "浩劫、暗牧和恶魔术首领单体推荐。每 500 毫秒读取一次 Dash dev22。",
+  "sourceTrialStatus": "EVOKER_SINGLE_TARGET_BETA7",
+  "sourceTrialNotes": "增辉策略提醒与湮灭单体推荐 · Dash dev24 · 每 500 毫秒读屏",
   "simcImportRelease": "12.1.7",
   "simcImportBuildPolicy": "all-numeric-builds-r1",
   "rotationPolicyVersion": "common-st-buttons-r3",
@@ -15,5 +15,7 @@
     "12.1.5",
     "12.1.7"
   ],
-  "havocTest": true
+  "havocTest": true,
+  "augmentationTest": true,
+  "augmentationDefault": false
 }

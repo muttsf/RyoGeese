@@ -5,8 +5,8 @@ using System.Text.Json.Nodes;
 namespace GpuDash;
 internal static class Live
 {
-    internal static int Run(string root,string ready,int interval,int seconds,bool havoc=false) {
-        var binding=SessionAssets.ConsumeReady(ready,root,interval,seconds,havoc);
+    internal static int Run(string root,string ready,int interval,int seconds,Panel panel=Panel.Standard) {
+        var binding=SessionAssets.ConsumeReady(ready,root,interval,seconds,panel);
         void EmitRun(object packet,ReaderFailureEvidence? evidence=null)=>EmitBound(packet,binding,evidence);
         Console.InputEncoding=System.Text.Encoding.UTF8;Console.OutputEncoding=System.Text.Encoding.UTF8;
         using var control=new SessionControl();string session=Guid.NewGuid().ToString("N");long seq=0,revision=0;
@@ -20,7 +20,7 @@ internal static class Live
             using var assets=SessionAssets.Load(root,binding,out var actualAssetBytes);Cuda.InitializeLoader();
             var samples=new FailureSamples(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ready))!,"failure_samples"),assets.RootElement);
             bridge=new TextureBridge();kernels=new KernelModule(Path.Combine(root,"gpu","dash.cu"));
-            if(havoc)havocReader=new HavocReader(assets.RootElement,kernels,bridge.CudaDevice,root);
+            if(panel!=Panel.Standard)havocReader=new HavocReader(assets.RootElement,kernels,bridge.CudaDevice,root,panel);
             else reader=new Reader(assets.RootElement,kernels,bridge.CudaDevice,Path.Combine(root,"证据"),binding?.Profile,binding,actualAssetBytes);
             EmitRun(new{kind="initializing",session,phase="GPU_MODEL_WARMING",qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
             double warmMs=havocReader?.Warm()??reader!.Warm();

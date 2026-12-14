@@ -171,6 +171,100 @@
           "spellId": 202719
         }
       }
+    },
+    "evoker.augmentation.single": {
+      "label": "增辉",
+      "skills": {
+        "ebon_might": {
+          "label": "黑檀之力",
+          "spellId": 395152
+        },
+        "prescience": {
+          "label": "先知先觉",
+          "spellId": 409311
+        },
+        "breath_of_eons": {
+          "label": "亘古吐息",
+          "spellId": 403631
+        },
+        "deep_breath": {
+          "label": "深呼吸",
+          "spellId": 357210
+        },
+        "tip_the_scales": {
+          "label": "扭转天平",
+          "spellId": 370553
+        },
+        "fire_breath": {
+          "label": "火焰吐息",
+          "spellId": 357208
+        },
+        "upheaval": {
+          "label": "地壳激变",
+          "spellId": 396286
+        },
+        "eruption": {
+          "label": "喷发",
+          "spellId": 395160
+        },
+        "living_flame": {
+          "label": "活化烈焰",
+          "spellId": 361469
+        },
+        "azure_strike": {
+          "label": "碧蓝打击",
+          "spellId": 362969
+        },
+        "time_skip": {
+          "label": "时间跳跃",
+          "spellId": 404977
+        }
+      }
+    },
+    "evoker.devastation.single": {
+      "label": "湮灭",
+      "skills": {
+        "dragonrage": {
+          "label": "狂龙之怒",
+          "spellId": 375087
+        },
+        "tip_the_scales": {
+          "label": "扭转天平",
+          "spellId": 370553
+        },
+        "eternity_surge": {
+          "label": "永恒之涌",
+          "spellId": 359073
+        },
+        "fire_breath": {
+          "label": "火焰吐息",
+          "spellId": 357208
+        },
+        "disintegrate": {
+          "label": "裂解",
+          "spellId": 356995
+        },
+        "unbound_flame": {
+          "label": "释缚烈焰",
+          "spellId": 1292321
+        },
+        "living_flame": {
+          "label": "活化烈焰",
+          "spellId": 361469
+        },
+        "azure_sweep": {
+          "label": "碧蓝横扫",
+          "spellId": 1265872
+        },
+        "azure_strike": {
+          "label": "碧蓝打击",
+          "spellId": 362969
+        },
+        "deep_breath": {
+          "label": "深呼吸",
+          "spellId": 357210
+        }
+      }
     }
   },
   "pack": {

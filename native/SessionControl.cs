@@ -44,6 +44,7 @@ internal sealed class RunBudget
         return RecommendationStarted==0?"SETUP_WAIT_TIMEOUT":"DURATION_COMPLETE";
     }
 }
+internal enum Panel { Standard, Havoc, Augmentation, Devastation }
 internal static class SessionAssets
 {
     internal static JsonDocument Load(string root,ReaderBinding? binding,out byte[] actualAssetBytes) {
@@ -61,13 +62,21 @@ internal static class SessionAssets
             return doc;
         }catch{doc.Dispose();throw;}
     }
-    internal static ReaderBinding? ConsumeReady(string file,string root,int interval,int seconds,bool havoc=false) {
+    internal static ReaderBinding? ConsumeReady(string file,string root,int interval,int seconds,Panel panel=Panel.Standard) {
         if(interval!=500||(seconds!=0&&seconds<5)||seconds>3600)throw new ArgumentOutOfRangeException("LIVE_CONFIG_BOUNDS");
         using var ready=JsonDocument.Parse(File.ReadAllText(file));var r=ready.RootElement;
         if(r.GetProperty("candidateRoot").GetString()!=root||r.GetProperty("intervalMs").GetInt32()!=interval||r.GetProperty("seconds").GetInt32()!=seconds||r.GetProperty("humanReady").GetBoolean()!=true)
             throw new InvalidOperationException("READY_BINDING_MISMATCH");
         bool hasHavoc=r.TryGetProperty("havocLayout",out var layout);
-        if(hasHavoc!=havoc || (havoc && (layout.ValueKind!=JsonValueKind.String || layout.GetString()!="havoc-visual/1" ||
+        bool hasDev=r.TryGetProperty("devastationLayout",out var dev);
+        if(hasDev!=(panel==Panel.Devastation) || (hasDev && (dev.ValueKind!=JsonValueKind.String || dev.GetString()!="flameshaper-visual/1" ||
+            r.TryGetProperty("readerProfile",out _) || r.TryGetProperty("sourceReaderTrial",out _))))
+            throw new InvalidOperationException("DEVASTATION_READY_BINDING_MISMATCH");
+        bool hasAug=r.TryGetProperty("augmentationLayout",out var aug);
+        if(hasAug!=(panel==Panel.Augmentation) || (hasAug && (aug.ValueKind!=JsonValueKind.String || aug.GetString()!="augmentation-visual/1" ||
+            r.TryGetProperty("readerProfile",out _) || r.TryGetProperty("sourceReaderTrial",out _))))
+            throw new InvalidOperationException("AUGMENTATION_READY_BINDING_MISMATCH");
+        if(hasHavoc!=(panel==Panel.Havoc) || (hasHavoc && (layout.ValueKind!=JsonValueKind.String || layout.GetString()!="havoc-visual/1" ||
             r.TryGetProperty("readerProfile",out _) || r.TryGetProperty("sourceReaderTrial",out _))))
             throw new InvalidOperationException("HAVOC_READY_BINDING_MISMATCH");
         var age=DateTimeOffset.UtcNow-DateTimeOffset.Parse(r.GetProperty("readyUTC").GetString()!,System.Globalization.CultureInfo.InvariantCulture);

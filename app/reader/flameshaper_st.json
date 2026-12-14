@@ -1,0 +1,467 @@
+{
+  "schema": "flameshaper-visual/1",
+  "spec": 1467,
+  "version": 1217,
+  "cells": [
+    {
+      "key": "spec",
+      "rect": [
+        165,
+        2,
+        54,
+        21
+      ],
+      "kind": "identity"
+    },
+    {
+      "key": "version",
+      "rect": [
+        513,
+        2,
+        51,
+        21
+      ],
+      "kind": "identity"
+    },
+    {
+      "key": "zero_reference",
+      "rect": [
+        302,
+        2,
+        31,
+        21
+      ],
+      "kind": "reference"
+    },
+    {
+      "key": "dragonrage.available",
+      "rect": [
+        80,
+        56,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "dragonrage.cooldown",
+      "rect": [
+        112,
+        56,
+        41,
+        24
+      ],
+      "kind": "cooldown"
+    },
+    {
+      "key": "tip_the_scales.available",
+      "rect": [
+        80,
+        85,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "tip_the_scales.cooldown",
+      "rect": [
+        112,
+        85,
+        41,
+        24
+      ],
+      "kind": "cooldown"
+    },
+    {
+      "key": "eternity_surge.available",
+      "rect": [
+        80,
+        114,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "eternity_surge.cooldown",
+      "rect": [
+        112,
+        114,
+        41,
+        24
+      ],
+      "kind": "cooldown"
+    },
+    {
+      "key": "fire_breath.available",
+      "rect": [
+        80,
+        143,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "fire_breath.cooldown",
+      "rect": [
+        112,
+        143,
+        41,
+        24
+      ],
+      "kind": "cooldown"
+    },
+    {
+      "key": "disintegrate.available",
+      "rect": [
+        80,
+        172,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "disintegrate.cooldown",
+      "rect": [
+        112,
+        172,
+        41,
+        24
+      ],
+      "kind": "cooldown"
+    },
+    {
+      "key": "unbound_flame.available",
+      "rect": [
+        80,
+        201,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "unbound_flame.cooldown",
+      "rect": [
+        112,
+        201,
+        41,
+        24
+      ],
+      "kind": "cooldown"
+    },
+    {
+      "key": "living_flame.available",
+      "rect": [
+        80,
+        230,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "living_flame.cooldown",
+      "rect": [
+        112,
+        230,
+        41,
+        24
+      ],
+      "kind": "cooldown"
+    },
+    {
+      "key": "azure_sweep.available",
+      "rect": [
+        80,
+        259,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "azure_sweep.cooldown",
+      "rect": [
+        112,
+        259,
+        41,
+        24
+      ],
+      "kind": "cooldown"
+    },
+    {
+      "key": "azure_strike.available",
+      "rect": [
+        234,
+        56,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "azure_strike.cooldown",
+      "rect": [
+        266,
+        56,
+        41,
+        24
+      ],
+      "kind": "cooldown"
+    },
+    {
+      "key": "deep_breath.available",
+      "rect": [
+        234,
+        85,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "deep_breath.cooldown",
+      "rect": [
+        266,
+        85,
+        41,
+        24
+      ],
+      "kind": "cooldown"
+    },
+    {
+      "key": "target.attackable",
+      "rect": [
+        392,
+        56,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "essence",
+      "rect": [
+        392,
+        85,
+        46,
+        24
+      ],
+      "kind": "number"
+    },
+    {
+      "key": "player.moving",
+      "rect": [
+        392,
+        114,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "gcd.max",
+      "rect": [
+        392,
+        143,
+        46,
+        24
+      ],
+      "kind": "ms"
+    },
+    {
+      "key": "gcd.remains",
+      "rect": [
+        392,
+        172,
+        46,
+        24
+      ],
+      "kind": "ms"
+    },
+    {
+      "key": "player.casting",
+      "rect": [
+        392,
+        201,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "player.channeling",
+      "rect": [
+        392,
+        230,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "player.empowering",
+      "rect": [
+        392,
+        259,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "buff.dragonrage.remains",
+      "rect": [
+        523,
+        56,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "debuff.fire_breath_damage.remains",
+      "rect": [
+        523,
+        85,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "buff.essence_burst.stack",
+      "rect": [
+        523,
+        114,
+        46,
+        24
+      ],
+      "kind": "stacks"
+    },
+    {
+      "key": "buff.tip_the_scales.up",
+      "rect": [
+        523,
+        143,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "buff.leaping_flames.up",
+      "rect": [
+        523,
+        172,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "buff.burnout.up",
+      "rect": [
+        523,
+        201,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "buff.ancient_flame.up",
+      "rect": [
+        523,
+        230,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "buff.hover.up",
+      "rect": [
+        523,
+        259,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "player.channel_remains",
+      "rect": [
+        252,
+        114,
+        46,
+        24
+      ],
+      "kind": "ms"
+    },
+    {
+      "key": "buff.strafing_run.remains",
+      "rect": [
+        252,
+        143,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "buff.mass_disintegrate_stacks.up",
+      "rect": [
+        252,
+        172,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "buff.charged_blast.stack",
+      "rect": [
+        252,
+        201,
+        46,
+        24
+      ],
+      "kind": "stacks"
+    },
+    {
+      "key": "player.disintegrating",
+      "rect": [
+        252,
+        230,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "fire_breath.charges",
+      "rect": [
+        252,
+        259,
+        46,
+        24
+      ],
+      "kind": "charges"
+    },
+    {
+      "key": "player.input_context",
+      "rect": [
+        356,
+        0,
+        44,
+        26
+      ],
+      "kind": "number"
+    }
+  ]
+}

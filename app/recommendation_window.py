@@ -45,7 +45,7 @@ def _paint_emphasis(window):
             badge.place_forget()
 
 class RecommendationWindow:
-    def __init__(self,root,state,worker,topmost=True,preview=False,on_locate=None,on_config=None,on_keys=None,on_close=None,specialization_name='暗牧',template_id='priest.shadow.voidweaver.single',mini_name_if_unbound=False):
+    def __init__(self,root,state,worker,topmost=True,preview=False,on_locate=None,on_config=None,on_keys=None,on_close=None,specialization_name='暗牧',template_id='priest.shadow.voidweaver.single',mini_name_if_unbound=False,size_file=None):
         self.root=root;self.state=state;self.worker=worker
         self.mode='standard';self.normal_geometry='600x280+120+120';self.drag=None
         self.on_close=on_close
@@ -145,6 +145,10 @@ class RecommendationWindow:
             widget.bind('<Button-3>',lambda e:self.menu.tk_popup(e.x_root,e.y_root))
         self.driver=DisplayDriver(root,state,worker,self.render,interval_ms=10)
         root.protocol('WM_DELETE_WINDOW',self.close)
+        self.sizing=None
+        if size_file is not None:
+            from overlay_scale import OverlayScale
+            self.sizing=OverlayScale(self,size_file)
         self.render(state.view())
 
     def _drag_start(self,event):
@@ -160,13 +164,16 @@ class RecommendationWindow:
             self.normal_geometry=self.root.geometry()
             x,y=self.root.winfo_x(),self.root.winfo_y()
             self.normal.pack_forget();self.root.overrideredirect(True)
-            self.root.minsize(72,72);self.root.geometry(f'104x88+{x}+{y}')
+            if not self.sizing:
+                self.root.minsize(72,72);self.root.geometry(f'104x88+{x}+{y}')
             self.mini.pack(fill='both',expand=True)
         else:
             self.mini.pack_forget();self.root.overrideredirect(True)
-            self.root.minsize(560,270);self.root.geometry(self.normal_geometry)
+            if not self.sizing:self.root.minsize(560,270)
+            self.root.geometry(self.normal_geometry)
             self.normal.pack(fill='both',expand=True)
         self.mode=mode
+        if self.sizing:self.sizing.switch()
         self.render(self.state.view())
 
     def show_delivery_age(self,received_ns,now_ns):
@@ -212,8 +219,9 @@ class RecommendationWindow:
         self.burst_label.configure(fg='#efb8f0' if view.requested_mode=='hold' else PURPLE)
         self._text(self.skill,view.skill_name or '')
         self._text(self.key,view.key or '')
-        icon=self.icons.get(view.skill,96)
-        if str(self.icon.cget('image'))!=str(icon):self.icon.configure(image=icon)
+        if not self.sizing:
+            icon=self.icons.get(view.skill,96)
+            if str(self.icon.cget('image'))!=str(icon):self.icon.configure(image=icon)
         wait_title=view.skill_name if self.mini_name_if_unbound and view.skill is None else ''
         if wait_title:
             self.icon.grid_remove()
@@ -223,6 +231,9 @@ class RecommendationWindow:
         if self.mini_name_if_unbound and view.skill and not text:
             text=view.skill_name
         self._text(self.mini_key,text)
+        if self.sizing:
+            self.sizing.fit(view,text)
+            return
         face=self.mini_font
         if text!=self.last_mini_text:
             size=38;face.configure(size=size)
