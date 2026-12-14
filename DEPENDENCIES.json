@@ -8,8 +8,8 @@
     },
     {
       "path": "reader/bin/GpuDash.dll",
-      "bytes": 339456,
-      "sha256": "7b6869783788944a09d559a144765ad79612e3fae467e6be8cf0794e9b0713ca"
+      "bytes": 342016,
+      "sha256": "78a660064a6235a9a9cfb61f46931a24c0db6ef9c7e95b0a84ef4a1ef8e979bc"
     },
     {
       "path": "reader/bin/GpuDash.runtimeconfig.json",

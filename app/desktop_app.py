@@ -494,7 +494,7 @@ class DesktopApp:
         return getattr(self,'source_trial',False) or self.template.reader_enabled
 
     def picker_label(self,template):
-        return template.short_label+'（测试版）' if getattr(self,'source_trial',False) else template.picker_label
+        return template.short_label if getattr(self,'source_trial',False) else template.picker_label
 
     @profile_action
     def _load_source_previous(self):

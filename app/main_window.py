@@ -33,7 +33,8 @@ class MainWindow:
         self.root=root;self.owner=owner;self.confirmation_sound=confirmation_sound;self.template=owner.template
         self.source_text='';self.result_text='';self.simc_dialog=None;self.keys_dialog=None
         self.keys_visited=False;self.step_locks=None
-        root.title('RyoGeese · 单体测试版' if getattr(owner,'policy',{}).get('havocTest') else 'RyoGeese · 双职业测试版' if getattr(owner,'source_trial',False) else 'RyoGeese');root.overrideredirect(False);root.resizable(True,True)
+        root.title('RyoGeese')
+        root.overrideredirect(False);root.resizable(True,True)
         root.geometry('960x780');root.minsize(820,720);root.configure(bg=BG)
         style=ttk.Style(root);style.theme_use('clam')
         style.configure('TFrame',background=CARD);style.configure('Page.TFrame',background=BG)
@@ -60,7 +61,18 @@ class MainWindow:
         header=ttk.Frame(self.outer,style='Page.TFrame');header.grid(row=0,column=0,sticky='ew',pady=(0,18));header.columnconfigure(0,weight=1)
         ttk.Label(header,text='RyoGeese',style='Page.TLabel',font=('Segoe UI',25,'bold')).grid(row=0,column=0,sticky='w')
         self.template_var=tk.StringVar(value=self._picker_label(self.template))
-        self.template_picker=ttk.Combobox(header,textvariable=self.template_var,values=tuple(self._picker_label(t) for t in AVAILABLE)+(('浩劫（测试版）',) if getattr(owner,'policy',{}).get('havocTest') else ()),state='readonly',width=18)
+        options = tuple(self._picker_label(t) for t in AVAILABLE)
+        policy = getattr(owner,'policy',{})
+        self.spec_openers = {}
+        if policy.get('havocTest'):
+            self.spec_openers['浩劫'] = self.open_havoc
+        if policy.get('augmentationTest'):
+            self.spec_openers['增辉'] = self.open_augmentation
+            self.spec_openers['湮灭'] = lambda: self.open_augmentation('devastation')
+            if policy.get('augmentationDefault'):
+                root.after_idle(self.open_augmentation)
+        options += tuple(self.spec_openers)
+        self.template_picker=ttk.Combobox(header,textvariable=self.template_var,values=options,state='readonly',width=9)
         self.template_picker.grid(row=0,column=1,padx=(8,8));self.template_picker.bind('<<ComboboxSelected>>',self._template_changed)
         self.icons_button=ttk.Button(header,text='导入图标包',command=self.open_icons);self.icons_button.grid(row=0,column=2,padx=(8,8))
         self.manual_button=ttk.Button(header,text='使用说明',command=owner.open_manual);self.manual_button.grid(row=0,column=3,padx=(0,8))
@@ -89,6 +101,10 @@ class MainWindow:
         self.apply_step_locks(False,False,False,False)
         root.protocol('WM_DELETE_WINDOW',owner.close)
 
+    def open_augmentation(self, spec="augmentation"):
+        from augmentation.window import Window
+        self.augmentation = Window(self.root, spec)
+
     def open_havoc(self):
         from havoc.window import Window
         self.havoc = Window(self.root)
@@ -105,9 +121,10 @@ class MainWindow:
         self.confirmed.set(False);self._keys_changed();self._source_status()
 
     def _template_changed(self,event=None):
-        if self.template_var.get()=='浩劫（测试版）':
+        opener = self.spec_openers.get(self.template_var.get())
+        if opener is not None:
             self.template_var.set(self._picker_label(self.owner.template))
-            self.open_havoc()
+            opener()
             return
         target=next((t for t in AVAILABLE if self._picker_label(t)==self.template_var.get()),None)
         try:

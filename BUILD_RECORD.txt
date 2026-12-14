@@ -69,3 +69,12 @@ Offline replay of 929 Havoc observations used the same primary decisions as the 
 The in-game Havoc dummy test used the R36 candidate and an Aldrachi Reaver with zero set pieces.
 The public build opens the specialization picker on startup. It has no bundled game icons.
 For the distributed installer and corresponding source digests, see SHA256SUMS.txt on the release.
+
+0.1.0-beta.7, 2026-12-14
+Windows x64. Added Augmentation strategy reminders and Devastation single-target recommendations.
+The paired addon is Dash 1.48-AUG-dev.24. Install it separately from the desktop application.
+The picker opens on startup. Visual reads remain at 500 ms. Icons and personal settings are local.
+The Evoker dummy trials used zero set pieces. Combat in organized groups was not validated.
+Devastation prioritizes a safe second flight over starting a new Disintegrate near expiry.
+The timing adjustment was replayed offline against recorded frames. Damage to nearby targets
+precludes an isolated single-target DPS claim. See the release for file digests.

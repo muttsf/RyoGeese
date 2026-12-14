@@ -6,11 +6,11 @@
 
 由手电加鞭制作的免费开源早期测试版。通过视觉识别读取独立的 Dash 插件显示的信息，在本机给出技能推荐。做这个工具的初衷很简单，我觉得魔兽世界自带的技能推荐还不够好用，希望大家都能轻松上手。个人认为尤其适合打团本，想把爆发留给某个阶段或目标时，点一下“暂缓爆发”就行。
 
-本版支持浩劫恶魔猎手、暗牧（虚空编织者）和恶魔术（恶魔使徒）的首领单目标循环。推荐小窗显示当前建议的技能和对应按键。
+本版新增**增辉唤魔师实战提醒**和**湮灭唤魔师单体推荐**。增辉用三个格子提醒黑檀之力、火焰吐息和地壳激变的时机。湮灭、浩劫恶魔猎手、暗牧（虚空编织者）和恶魔术（恶魔使徒）在单目标战斗中显示建议的技能和按键。
 
-**[下载软件](https://github.com/muttsf/RyoGeese/releases) · [公开版配套插件](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.6/RyoGeese-Dash-dev22.zip) · [反馈问题](https://github.com/muttsf/RyoGeese/issues)**
+**[下载软件](https://github.com/muttsf/RyoGeese/releases) · [公开版配套插件](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.7/RyoGeese-Dash-dev24.zip) · [反馈问题](https://github.com/muttsf/RyoGeese/issues)**
 
-当前公开测试版 **0.1.0-beta.6**。浩劫支持正式服 **12.1.7** 的角色导出，暗牧和恶魔术支持 **12.1.5、12.1.7** 的已适配导出。
+当前公开测试版 **0.1.0-beta.7**，配套 **Dash 1.48-AUG-dev.24**。增辉、湮灭和浩劫支持正式服 **12.1.7** 的角色导出，暗牧和恶魔术支持 **12.1.5、12.1.7** 的已适配导出。
 
 喜欢这个项目的话，欢迎点个 **Star**，也欢迎通过 Issues 和 PR 一起改进。
 
@@ -22,7 +22,7 @@
 
 浩劫会结合怒气、变身状态和收割者战刃等技能的可用情况给出建议。暗牧根据狂乱、持续伤害与冷却选择下一招。恶魔术会看灵魂碎片、魔典替换状态、暴君冷却和小鬼数量。
 
-三个专精都在正式服 **12.1.7.71319** 用无套装角色做过木桩测试。浩劫实测使用**奥达奇收割者，套装 0 件**。其他天赋和套装组合的实测覆盖仍有限，具体支持情况以导入结果为准。
+浩劫、暗牧和恶魔术都在正式服 **12.1.7.71319** 用无套装角色做过木桩测试。浩劫实测使用**奥达奇收割者，套装 0 件**。其他天赋和套装组合的实测覆盖仍有限，具体支持情况以导入结果为准。
 
 欢迎重点反馈以下几方面的使用感受。
 
@@ -37,7 +37,7 @@
 第一次使用，需要分别安装**桌面软件**和**游戏插件**。
 
 1. 打开[软件下载页](https://github.com/muttsf/RyoGeese/releases)，在附件 **Assets** 中下载名称以 **`x64-Setup.exe`** 结尾的安装包，运行并完成安装。普通用户不需要下载源码 ZIP。
-2. 下载配套的 **`RyoGeese-Dash-dev22.zip`**。退出游戏，将压缩包中的 `MindBlastBox01` 文件夹放进正式服 `_retail_/Interface/AddOns/`。从旧版升级时也请更新插件，以便显示浩劫面板和计时信息。
+2. 下载配套的 **`RyoGeese-Dash-dev24.zip`**。退出游戏，将压缩包中的 `MindBlastBox01` 文件夹放进正式服 `_retail_/Interface/AddOns/`。从旧版升级时请一起更新插件，旧版缺少唤魔师面板或相应的计时信息。
 3. 进入游戏并启用 Dash，确认整个插件面板可见。打开 RyoGeese，也可以双击软件安装目录中的 **`点我启动.exe`**。
 
 桌面软件和游戏插件分别安装、更新。当前软件测试版**未作数字签名**。请从本项目发布页下载，页面同时提供源码和 `SHA256SUMS.txt` 校验文件。
@@ -46,9 +46,26 @@
 
 先在游戏里用 [SimulationCraft 插件](https://github.com/simulationcraft/simc-addon) 输入 `/simc`，复制当前角色的完整导出，再从 RyoGeese 主页面顶部的下拉菜单选择专精。
 
+### 唤魔师
+
+在游戏里先切好专精，保持对应的 Dash 面板完整可见。桌面端选择“增辉”或“湮灭”，点击“导入 SIMC”，粘贴一名 90 级角色的完整 `/simc` 导出。软件自动识别专精和当前英雄天赋，无需另选预设。只粘贴天赋代码无法完成导入。更换天赋或装备后请重新导出并导入。
+
+**增辉 · 实战提醒**（时空守卫、鳞长）
+
+- 点击“开始提醒”。左侧大数字是身上黑檀的剩余时间，技能冷却另列。紫字是预告，继续打手里的技能。黑檀、火焰吐息或地壳激变亮框时，手里这招读完再接亮框的技能。
+- 页面按天赋显示黑檀的补法。选了 Double-time 通常转好就开，其他配置通常在剩约 4～5 秒时补。蓄力看格子里的“蓄 1 档”或“瞬发满档”。
+- “实战”会提醒先知先觉充能，队友由你选择。单人练习可在小窗切到“木桩”，查看自身先知先觉时间。想逐招练习，可退出小窗，点“切换到技能推荐”。
+
+**湮灭 · 单体推荐**（鳞长、塑焰者）
+
+- 可选“设置技能按键”，再点“定位并开始推荐”。释缚烈焰沿用狂龙之怒的按键，碧蓝横扫沿用碧蓝打击的按键。
+- 看到“下一招”先准备，当前裂解读完再接。鳞长点出掠空扫射后，看到“回飞”就把下一招留给深呼吸，**不要再起一发裂解**。
+
+**先试一轮单人木桩。** 增辉看一轮黑檀和两次蓄力的提示，湮灭看裂解期间能否预告下一招。若面板被遮挡或提示中断，先检查面板并重新定位。当前唤魔师实测以零套装的时空守卫增辉和鳞长湮灭单目标短测为主。提示日志记录画面和建议，不能证明实际按键或命中。队友增益覆盖、团本分工和多目标表现仍需另行验证。
+
 ### 浩劫恶魔猎手
 
-选择“浩劫（测试版）”后会打开浩劫单目标页面。
+选择“浩劫”后会打开浩劫单目标页面。
 
 1. 点击“导入SIMC”，粘贴并确认，核对英雄天赋和套装件数。
 2. 点击“设置技能按键”填写常用按键。刃舞和死亡横扫等共用一个按键的技能只填一次，也可以留空。
@@ -67,7 +84,7 @@
 | **3 · 技能定位** | 点击“设置技能按键”，填写你实际使用的按键，例如 `1`、`E`、`Shift+1`。按键可以部分填写，也可以全部留空。打开过设置即可继续。 |
 | **4 · 开始** | 勾选“确认配置，准备开始”，点击“开始推荐”。首次载入需要等待，完成后会出现推荐小窗。 |
 
-三个专精分别保存上次的 SIMC 和按键。“导入SIMC”窗口里可以选择“载入上次”。更换天赋或装备后，请重新导入当前角色资料。
+各专精分别保存上次的 SIMC 和按键。“导入SIMC”窗口里可以选择“载入上次”。更换天赋或装备后，请重新导入当前角色资料。
 
 ## 推荐小窗
 
@@ -77,7 +94,7 @@
 - 移动插件或调整面板大小、字号后，点击**重新定位**。
 - 点击**退出**关闭推荐小窗并结束本次推荐。
 
-三个专精都每 500 毫秒安排一次取图。玩家在游戏中排队的下一次按键不会出现在当前画面里，连续按键时要给资源和冷却留出结算时间。
+软件每 500 毫秒安排一次取图。玩家在游戏中排队的下一次按键不会出现在当前画面里，连续按键时要给资源和冷却留出结算时间。
 
 浩劫在怒气不超过 40 时，可能会提示“有碎片就吃”。出现“平砍等怒气”时，留意“优先吃碎片”的提示。工具根据怒气和当前推荐提醒你看一眼周围，是否有碎片要看游戏画面。
 
@@ -87,7 +104,7 @@
 
 本项目不附带游戏技能图片和网络音效。没有图标包时，技能名称与按键仍可正常使用，图标位置留空。
 
-如果你已有符合规则的图标包，在主页面点击 **“导入图标包”**，选择 ZIP 文件即可，**无需解压或逐个设置**。在浩劫页面时先点击“返回职业选择”。更新时重新导入新包。
+如果你已有符合规则的图标包，在主页面点击 **“导入图标包”**，选择 ZIP 文件即可，**无需解压或逐个设置**。在浩劫或唤魔师页面时先点击“返回职业选择”。更新时重新导入新包。
 
 一个包可以包含多个专精的图标。图标包制作规则见 [ICON_IMPORT.txt](ICON_IMPORT.txt)。
 
@@ -95,7 +112,7 @@
 
 | 项目 | 当前范围 |
 | --- | --- |
-| 游戏 | 正式服 90 级角色。浩劫支持 **12.1.7**，暗牧和恶魔术支持 **12.1.5 或 12.1.7**。具体天赋由导入检查确定。 |
+| 游戏 | 正式服 90 级角色。增辉、湮灭和浩劫支持 **12.1.7**，暗牧和恶魔术支持 **12.1.5 或 12.1.7**。具体天赋由导入检查确定。 |
 | 系统与显卡实测 | **Windows 11 + NVIDIA RTX 5080**。 |
 | 其他 NVIDIA 显卡 | **RTX 30 系及以上为理论兼容目标**，没有逐型号实机验证。 |
 | AMD | AMD CPU 可以使用；**AMD 显卡暂不支持**。 |
@@ -150,13 +167,13 @@
 
 [返回中文 / Back to Chinese](#ryogeese)
 
-RyoGeese is a free, open-source desktop tool by **手电加鞭**. It reads the separate Dash addon on screen and shows the recommended ability and keybind. This release supports Havoc Demon Hunter, Voidweaver Shadow Priest, and Diabolist Demonology Warlock on a single boss target.
+RyoGeese is a free, open-source desktop tool by **手电加鞭**. It reads the separate Dash addon on screen and shows the recommended ability and keybind. This release adds **Augmentation Evoker reminders** for Ebon Might, Fire Breath, and Upheaval. It also adds **single-target Devastation Evoker recommendations** alongside Havoc Demon Hunter, Voidweaver Shadow Priest, and Diabolist Demonology Warlock.
 
 Use Hold Burst to save major cooldowns for a particular raid phase or target.
 
-**[Download desktop app](https://github.com/muttsf/RyoGeese/releases) · [Public release addon](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.6/RyoGeese-Dash-dev22.zip) · [Report an issue](https://github.com/muttsf/RyoGeese/issues)**
+**[Download desktop app](https://github.com/muttsf/RyoGeese/releases) · [Public release addon](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.7/RyoGeese-Dash-dev24.zip) · [Report an issue](https://github.com/muttsf/RyoGeese/issues)**
 
-Current public beta **0.1.0-beta.6**. Havoc supports retail **12.1.7** exports. Shadow and Demonology support compatible exports from **12.1.5 and 12.1.7**.
+Public beta **0.1.0-beta.7** pairs with **Dash 1.48-AUG-dev.24**. Both Evoker specializations listed above and Havoc support retail **12.1.7** exports. Shadow and Demonology support compatible exports from **12.1.5 and 12.1.7**.
 
 If you like this project, please consider giving it a **Star**. Issues and pull requests are welcome.
 
@@ -168,7 +185,7 @@ RyoGeese checks your SIMC export for specialization, talents, equipment, and set
 
 Havoc recommendations account for Fury, Metamorphosis, and the availability of abilities such as Reaver’s Glaive. Shadow tracks Insanity, damage over time, and cooldowns. Demonology tracks Soul Shards, Grimoire replacements, Tyrant cooldown, and Wild Imps.
 
-All three specializations were tested against a training dummy on retail **12.1.7.71319** without tier set pieces. The Havoc test used **Aldrachi Reaver with zero set pieces**. Testing of other talent and set combinations is limited. The import check determines which profiles the app accepts.
+Havoc, Shadow, and Demonology were tested against a training dummy on retail **12.1.7.71319** without tier set pieces. The Havoc test used **Aldrachi Reaver with zero set pieces**. Testing of other talent and set combinations is limited. The import check determines which profiles the app accepts.
 
 Feedback on the following questions is especially helpful.
 
@@ -183,7 +200,7 @@ When reporting a problem, include your talent setup, the approximate time, and t
 First-time users need to install both the **desktop app** and the **game addon** separately.
 
 1. Open the [download page](https://github.com/muttsf/RyoGeese/releases). Under **Assets**, download the installer whose name ends in **`x64-Setup.exe`**, run it, and finish installation. Players do not need the source ZIP.
-2. Download **`RyoGeese-Dash-dev22.zip`**. Exit the game and extract the `MindBlastBox01` folder into `_retail_/Interface/AddOns/`. If you are upgrading, update the addon as well to get the Havoc panel and timing information.
+2. Download **`RyoGeese-Dash-dev24.zip`**. Exit the game and extract the `MindBlastBox01` folder into `_retail_/Interface/AddOns/`. If you are upgrading, update the addon as well to get the Evoker panels and their timing information.
 3. Launch the game, enable Dash, and keep its entire panel visible. Open RyoGeese, or double-click **`点我启动.exe`** in the application's installation folder.
 
 The app and addon are installed and updated separately. This test release is **not digitally signed**. Download it from this project's release page, which also provides the corresponding source and `SHA256SUMS.txt`.
@@ -192,9 +209,26 @@ The app and addon are installed and updated separately. This test release is **n
 
 In the game, enter `/simc` using the [SimulationCraft addon](https://github.com/simulationcraft/simc-addon) and copy your character’s full export. Select your specialization from the dropdown at the top of the main RyoGeese window. The button names below match the Chinese interface.
 
+#### Evoker
+
+Switch to the desired specialization in the game and keep its Dash panel fully visible. In RyoGeese, select “增辉” or “湮灭”, click “导入 SIMC”, and paste the full `/simc` export for one level 90 character. The app detects the specialization and active hero talents. A talent string alone is insufficient. Import a fresh export after changing talents or equipment.
+
+**Augmentation reminders** (Chronowarden or Scalecommander)
+
+- Click “开始提醒”. The large number on the left shows the time remaining on your Ebon Might buff. Its cooldown is shown separately. Keep casting during a purple preview. When Ebon Might, Fire Breath, or Upheaval lights up, finish your current cast and use the highlighted ability next.
+- The setup page shows the refresh rule for your talents. With Double-time, generally refresh Ebon Might on cooldown. Other builds generally refresh with about 4–5 seconds left. Look for “蓄 1 档” (rank 1) or “瞬发满档” (instant maximum rank).
+- “实战” tracks Prescience charges. Choose the recipient yourself. Switch the overlay to “木桩” for your own Prescience timer when practicing solo. For individual spell recommendations, close the overlay and click “切换到技能推荐”.
+
+**Devastation single-target recommendations** (Scalecommander or Flameshaper)
+
+- Optionally enter keybinds under “设置技能按键”, then click “定位并开始推荐”. Unbound Flame shares Dragonrage's key, and Azure Sweep shares Azure Strike's key.
+- “下一招” previews your next ability. Finish your current Disintegrate. With Scalecommander's Strafing Run, “回飞” means use Deep Breath next. **Do not start another Disintegrate.**
+
+**Start with a short solo dummy test.** For Augmentation, watch an Ebon Might cycle and both empower reminders. For Devastation, check the preview during Disintegrate. If the panel is obscured or reminders stop, check Dash and locate it again. Evoker testing has focused on short single-target sessions with zero tier pieces on Chronowarden Augmentation and Scalecommander Devastation. Logs record observations and recommendations. They cannot confirm keypresses or hits. Group buff coverage, raid assignments, and multi-target performance remain unverified.
+
 #### Havoc Demon Hunter
 
-Choose “浩劫（测试版）” to open the Havoc setup page.
+Choose “浩劫” to open the Havoc setup page.
 
 1. Click “导入SIMC”, paste your export, and confirm. Check your hero talents and equipped set piece count.
 2. Click “设置技能按键” to enter your keybinds. Abilities that share a key, such as Blade Dance and Death Sweep, need only one entry. You can also leave the keys blank.
@@ -223,7 +257,7 @@ The app stores SIMC exports and keybinds separately for each specialization. Cho
 - After moving Dash or changing its size or font size, click **“重新定位”** to locate it again.
 - Click **“退出”** to close the recommendation window and end the session.
 
-All three specializations sample the screen every 500 ms. Queued player inputs can precede the next visual update.
+The app schedules a screen sample every 500 ms. Queued player inputs can precede the next visual update.
 
 At 40 Fury or less, Havoc may show “有碎片就吃” (pick up a fragment if available). When waiting for Fury from auto-attacks, look for “优先吃碎片” (prioritize fragments). These reminders use Fury and the current recommendation. Check the ground in the game for nearby fragments.
 
@@ -233,7 +267,7 @@ Demonology displays 「只读一发」 (cast once) for Infernal Bolt at two shar
 
 The project does not bundle game ability images or internet audio clips. Without an icon pack, ability names and keybinds still work, while the icon area stays blank.
 
-If you have a compatible icon pack, click **“导入图标包”** on the main page and select the ZIP. From the Havoc page, first click “返回职业选择”. **No extraction or individual icon setup is required.** Import the new pack again when updating it.
+If you have a compatible icon pack, click **“导入图标包”** on the main page and select the ZIP. From the Havoc or Evoker page, first click “返回职业选择”. **No extraction or individual icon setup is required.** Import the new pack again when updating it.
 
 A pack may contain icons for multiple specializations. See [ICON_IMPORT.txt](ICON_IMPORT.txt) for the pack format in Chinese.
 
@@ -241,7 +275,7 @@ A pack may contain icons for multiple specializations. See [ICON_IMPORT.txt](ICO
 
 | Item | Current scope |
 | --- | --- |
-| Game | Level 90 on retail. Havoc supports **12.1.7**. Shadow and Demonology support **12.1.5 or 12.1.7**. The import check determines talent support. |
+| Game | Level 90 on retail. Augmentation, Devastation, and Havoc support **12.1.7**. Shadow and Demonology support **12.1.5 or 12.1.7**. The import check determines talent support. |
 | Tested system and GPU | **Windows 11 + NVIDIA RTX 5080**. |
 | Other NVIDIA GPUs | **RTX 30 series and newer are theoretical compatibility targets**, without testing on every model. |
 | AMD | AMD CPUs can be used. **AMD GPUs are not currently supported.** |

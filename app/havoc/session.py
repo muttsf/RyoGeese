@@ -13,8 +13,11 @@ from visual_runtime.owned_process import OwnedJob
 from .frame import SCHEMA
 
 class Session:
-    def __init__(self):
-        parent = CACHE_ROOT/"havoc"
+    def __init__(self, *, spec="havoc"):
+        schema = {"havoc": SCHEMA, "augmentation": "augmentation-visual/1",
+                  "devastation": "flameshaper-visual/1"}[spec]
+        binding = {spec + "Layout": schema}
+        parent = CACHE_ROOT/spec
         parent.mkdir(parents=True,exist_ok=True)
         self.temp = tempfile.TemporaryDirectory(dir=parent)
         self.path = Path(self.temp.name)
@@ -24,16 +27,16 @@ class Session:
         try:
             ready = self.path/"ready.json"
             ready.write_text(json.dumps(dict(candidateRoot=str(READER_ROOT),humanReady=True,
-                intervalMs=500,seconds=0,havocLayout=SCHEMA,readyUTC=datetime.now(timezone.utc).isoformat())), "utf8")
+                intervalMs=500,seconds=0,**binding,readyUTC=datetime.now(timezone.utc).isoformat())), "utf8")
             env = os.environ.copy()
             env.pop("DASH_OFFLINE_ORT_TRACE",None)
             env["DOTNET_CLI_TELEMETRY_OPTOUT"]="1"
             self.proc = subprocess.Popen([str(DOTNET),str(READER_ROOT/"bin/GpuDash.dll"),
-                "--havoc-live",str(ready),"500","0"],cwd=str(READER_ROOT),env=env,
+                f"--{spec}-live",str(ready),"500","0"],cwd=str(READER_ROOT),env=env,
                 stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                 text=True,encoding="utf8",errors="replace",creationflags=subprocess.CREATE_NO_WINDOW)
             self.job = OwnedJob(self.proc)
-            self.worker = threading.Thread(target=self._read,name="Havoc visual facts",daemon=True)
+            self.worker = threading.Thread(target=self._read,name=spec+" visual facts",daemon=True)
             self.worker.start()
             self.send("begin_recommendations")
         except BaseException:

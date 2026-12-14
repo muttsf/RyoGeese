@@ -81,7 +81,7 @@ class SimcDialog(DraftDialog):
         except (OSError,ValueError,KeyError,TypeError,IndexError) as exc:self.error.set(str(exc))
 
 class KeyMappingDialog(DraftDialog):
-    def __init__(self,ui,labels,values,on_save,unlearned_skills=()):
+    def __init__(self,ui,labels,values,on_save,unlearned_skills=(),*,hint=''):
         super().__init__(ui,'技能按键',780,460,'keys_dialog')
         fields=ttk.Frame(self.body);fields.grid(row=0,column=0,sticky='nsew')
         fields.columnconfigure(0,weight=1);fields.columnconfigure(1,weight=1)
@@ -95,6 +95,9 @@ class KeyMappingDialog(DraftDialog):
             value=tk.StringVar(value=values.get(skill,''));entry=ttk.Entry(group,textvariable=value,width=8,font=('Segoe UI',11))
             entry.grid(row=0,column=1,sticky='e',ipady=3);self.variables[skill]=value;self.inputs[skill]=entry
             if skill in self.unlearned_skills:entry.state(['disabled'])
+        if hint:
+            ttk.Label(fields,text=hint,foreground='#606060',wraplength=610).grid(
+                row=(len(labels)+1)//2,column=0,columnspan=2,sticky='w',pady=(10,0))
         self.cancel_button=ttk.Button(self.actions,text='取消',command=self.close);self.cancel_button.grid(row=0,column=1,padx=(8,8))
         self.confirm_button=ttk.Button(self.actions,text='确认',style='Primary.TButton',command=self.commit);self.confirm_button.grid(row=0,column=2)
         self.ready()
