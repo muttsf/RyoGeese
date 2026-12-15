@@ -18,7 +18,8 @@ internal sealed class SourceTitleMatcher:IDisposable
     readonly double[] logical;
     readonly int templateWidth,templateHeight;
     readonly nint module,function;
-    readonly DeviceBuffer output;
+    readonly DeviceBuffer? output;
+    readonly byte[]? hostGray;
     bool disposed;
     internal string ProfileId { get; }
 
@@ -33,6 +34,10 @@ internal sealed class SourceTitleMatcher:IDisposable
         templateWidth=shadow?234:195;templateHeight=17;
         byte[] gray=DecodeTemplate(shadow?ShadowGray:DemoGray,templateWidth,templateHeight,
             shadow?ShadowGraySha:DemoGraySha,shadow?ShadowRgbSha:DemoRgbSha);
+        if(GraphicsBackend.Host) {
+            hostGray=gray;
+            return;
+        }
         string source=BuildCuda(gray,templateWidth,templateHeight);
         nint built=0,found=0;DeviceBuffer? allocatedOutput=null;
         try {
@@ -81,22 +86,51 @@ internal sealed class SourceTitleMatcher:IDisposable
         // that width. Search is always the fixed 9x9 integer neighborhood.
         if(rect[0]<0||rect[1]<0||rect[0]>=width||rect[1]>=height)
             return new(false,"SOURCE_TITLE_RECT_OUTSIDE_IMAGE");
-        Cuda.Launch(function,1,Cuda.Ptr(image.Pointer),(ulong)width,(ulong)height,
-            (ulong)rect[0],(ulong)rect[1],Cuda.Ptr(output.Pointer));
-        Cuda.Check(Cuda.cudaDeviceSynchronize());
-        // Only two bounded scalar integers cross D2H. Pixels stay on GPU.
-        int[] raw=output.Metadata<int>(2);
-        if(raw[0]<0||raw[0]>81||raw[1]<0||raw[1]>81||raw[0]>raw[1])
+        int matches,candidates;
+        if(hostGray is not null) {
+            (matches,candidates)=MatchHost(image.Pointer,width,height,rect[0],rect[1],hostGray);
+        } else {
+            Cuda.Launch(function,1,Cuda.Ptr(image.Pointer),(ulong)width,(ulong)height,
+                (ulong)rect[0],(ulong)rect[1],Cuda.Ptr(output!.Pointer));
+            Cuda.Check(Cuda.cudaDeviceSynchronize());
+            // Only two bounded scalar integers cross D2H. Pixels stay on GPU.
+            int[] raw=output.Metadata<int>(2);
+            matches=raw[0];candidates=raw[1];
+        }
+        if(matches<0||matches>81||candidates<0||candidates>81||matches>candidates)
             return new(false,"SOURCE_TITLE_RESULT_INVALID");
-        return raw[0]==1?new(true,"GPU_SOURCE_TITLE_EXACT_RGB_MATCH"):
-            new(false,raw[0]>1?"SOURCE_TITLE_AMBIGUOUS_EXACT_RGB_MATCH":
-                raw[1]==0?"SOURCE_TITLE_RECT_OUTSIDE_IMAGE":"SOURCE_TITLE_NO_EXACT_RGB_MATCH");
+        return matches==1?new(true,"GPU_SOURCE_TITLE_EXACT_RGB_MATCH"):
+            new(false,matches>1?"SOURCE_TITLE_AMBIGUOUS_EXACT_RGB_MATCH":
+                candidates==0?"SOURCE_TITLE_RECT_OUTSIDE_IMAGE":"SOURCE_TITLE_NO_EXACT_RGB_MATCH");
+    }
+
+    // The pinned gray value must match all three channels. Ignore alpha.
+    // Count the full search neighborhood to reject non-unique matches.
+    unsafe (int Matches,int Candidates) MatchHost(nint address,int width,int height,
+        int x,int y,ReadOnlySpan<byte> gray)
+    {
+        var frame=new ReadOnlySpan<byte>((void*)address,checked(width*height*4));
+        int matches=0,candidates=0;
+        for(int top=y-4;top<=y+4;top++)for(int left=x-4;left<=x+4;left++) {
+            if(left<0||top<0||left>width-templateWidth||top>height-templateHeight)continue;
+            candidates++;
+            bool exact=true;
+            for(int row=0;row<templateHeight&&exact;row++)for(int col=0;col<templateWidth;col++) {
+                int q=((top+row)*width+left+col)*4;
+                byte value=gray[row*templateWidth+col];
+                if(frame[q]!=value||frame[q+1]!=value||frame[q+2]!=value) {exact=false;break;}
+            }
+            if(exact)matches++;
+        }
+        return (matches,candidates);
     }
 
     public void Dispose()
     {
-        if(disposed)return;disposed=true;var errors=new List<Exception>();
-        try{output.Dispose();}catch(Exception e){errors.Add(e);}
+        if(disposed)return;disposed=true;
+        if(hostGray is not null)return;
+        var errors=new List<Exception>();
+        try{output!.Dispose();}catch(Exception e){errors.Add(e);}
         try{int result=Cuda.cuModuleUnload(module);if(result!=0)errors.Add(new InvalidOperationException("SOURCE_TITLE_CUDA_UNLOAD:"+result));}
         catch(Exception e){errors.Add(e);}
         if(errors.Count>0)throw new AggregateException("SOURCE_TITLE_CLEANUP_FAILED",errors);

@@ -5,6 +5,42 @@ using Vortice.Mathematics;
 namespace GpuDash;
 internal static class OfflineChecks
 {
+    internal static void Backends() {
+        var igpu=new GraphicsBackend.Adapter(0,GraphicsBackend.Amd,128);
+        var amd=new GraphicsBackend.Adapter(1,GraphicsBackend.Amd,8192);
+        var nv=new GraphicsBackend.Adapter(2,GraphicsBackend.Nvidia,8192);
+        var other=new GraphicsBackend.Adapter(3,0x8086,128);
+        int passed=0;
+        void Check(GraphicsBackend.Adapter[] devices,string? request,bool dml,bool cuda,
+                   GraphicsBackend.Adapter card,GraphicsBackend.Mode mode) {
+            var chosen=GraphicsBackend.Choose(devices,request,dml,cuda);
+            if(chosen.Adapter!=card||chosen.Mode!=mode)throw new Exception("ADAPTER_SELECTION:"+passed);
+            passed++;
+        }
+        Check([igpu,amd,nv],null,true,true,nv,GraphicsBackend.Mode.Cuda);
+        Check([igpu,amd],"auto",true,false,amd,GraphicsBackend.Mode.DirectML);
+        Check([amd],null,true,true,amd,GraphicsBackend.Mode.DirectML);
+        Check([other,amd],null,true,false,amd,GraphicsBackend.Mode.DirectML);
+        Check([igpu,nv,amd],"directml",true,true,amd,GraphicsBackend.Mode.DirectML);
+        Check([nv],"directml",true,true,nv,GraphicsBackend.Mode.DirectML);
+        Check([nv],null,false,true,nv,GraphicsBackend.Mode.Cuda);
+        void Reject(GraphicsBackend.Adapter[] devices,string request,bool dml,bool cuda,string message) {
+            try { GraphicsBackend.Choose(devices,request,dml,cuda); }
+            catch(InvalidOperationException e) when(e.Message==message) { passed++;return; }
+            throw new Exception("INVALID_ADAPTER_ACCEPTED:"+passed);
+        }
+        Reject([other],"auto",true,true,"NVIDIA_OR_AMD_ADAPTER_NOT_FOUND");
+        Reject([amd],"cuda",true,true,"NVIDIA_ADAPTER_NOT_FOUND");
+        Reject([nv],"cuda",true,false,"CUDA_RUNTIME_MISSING");
+        Reject([amd],"directml",false,true,"DIRECTML_RUNTIME_MISSING");
+        Reject([amd],"auto",false,true,"DIRECTML_RUNTIME_MISSING");
+        Reject([nv],"auto",true,false,"CUDA_RUNTIME_MISSING");
+        Reject([igpu,nv],"auto",true,false,"CUDA_RUNTIME_MISSING");
+        Reject([nv,amd],"cpu",true,true,"UNKNOWN_GRAPHICS_BACKEND");
+        Reject([],"auto",true,true,"NVIDIA_OR_AMD_ADAPTER_NOT_FOUND");
+        Reject([amd],"invalid",true,true,"UNKNOWN_GRAPHICS_BACKEND");
+        Live.Emit(new{kind="OFFLINE_BACKEND_SELECTION",passed,gameCapture=false});
+    }
     internal static void RetryGuards() {
         int passed=0;var meta=new int[12];meta[3]=1;
         var low=new ReadToken("0",.72,"SYNTHETIC_CONTROL");
@@ -69,7 +105,7 @@ internal static class OfflineChecks
     }
     internal static void Zero(string root,TextureBridge bridge,KernelModule kernels) {
         using var assets=JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"assets_v2.json")));
-        using var reader=new Reader(assets.RootElement,kernels,bridge.CudaDevice,Path.Combine(root,"证据"));
+        using var reader=new Reader(assets.RootElement,kernels,bridge.DeviceIndex,Path.Combine(root,"证据"));
         var samples=new FailureSamples(Path.Combine(root,"证据","限量诊断样图_"+Guid.NewGuid().ToString("N")),assets.RootElement);
         Live.Emit(new{kind="SAVED_ZERO_WARM",milliseconds=reader.Warm(),gameCapture=false});
         using var input=JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"证据","归零复现","输入.json")));
@@ -136,6 +172,6 @@ internal static class OfflineChecks
             if(!checksum.Metadata<uint>(4).SequenceEqual(new uint[]{0,255,0,255}.Select(x=>x*100*80)))throw new InvalidOperationException("BANK_GPU_REGION_COPY");checkedCases++;
         }
         try{image.Metadata<byte>(4);throw new Exception("IMAGE_DOWNLOAD_NOT_REJECTED");}catch(ArgumentException){checkedCases++;}
-        Live.Emit(new{kind="OFFLINE_GPU_BANK_CHECKS",passed=checkedCases,gameCapture=false,hostImageDownload=false});
+        Live.Emit(new{kind="OFFLINE_GPU_BANK_CHECKS",passed=checkedCases,gameCapture=false,hostImageDownload=GraphicsBackend.Host,backend=GraphicsBackend.Name});
     }
 }

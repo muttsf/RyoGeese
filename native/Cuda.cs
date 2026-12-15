@@ -4,7 +4,7 @@ using System.Text;
 
 namespace GpuDash;
 
-// Control/data pointers only. The live path never creates a host image buffer.
+// CUDA resources are only loaded for the NVIDIA path.
 internal static unsafe class Cuda
 {
     internal static string Packages => Path.Combine(PackagePaths.Root,"runtime","gpu");
@@ -14,16 +14,19 @@ internal static unsafe class Cuda
     internal static void InitializeLoader()
     {
         if (!SetDefaultDllDirectories(0x1000)) throw new System.ComponentModel.Win32Exception();
-        foreach (string path in Directory.GetDirectories(Path.Combine(Packages,"nvidia")))
+        if(!GraphicsBackend.Host)foreach (string path in Directory.GetDirectories(Path.Combine(Packages,"nvidia")))
         {
             var bin=Path.Combine(path,"bin");
             if(Directory.Exists(bin) && AddDllDirectory(bin)==0) throw new System.ComponentModel.Win32Exception();
         }
-        AddDllDirectory(Path.Combine(Packages,"onnxruntime","capi"));
+        if(AddDllDirectory(OrtDirectory)==0)throw new System.ComponentModel.Win32Exception();
+        if(GraphicsBackend.DirectML)Libraries.Add(NativeLibrary.Load(Path.Combine(OrtDirectory,"DirectML.dll")));
         NativeLibrary.SetDllImportResolver(typeof(Cuda).Assembly, Resolve);
         NativeLibrary.SetDllImportResolver(typeof(Microsoft.ML.OnnxRuntime.InferenceSession).Assembly, Resolve);
     }
+    static string OrtDirectory=>GraphicsBackend.DirectML ? GraphicsBackend.DmlRoot : Path.Combine(Packages,"onnxruntime","capi");
     internal static void LoadModelLibraries() {
+        if(GraphicsBackend.Host)return;
         // Only recognition needs these libraries; capture/crop does not load them.
         foreach(var name in new[]{"cublas64_12.dll","cublasLt64_12.dll","cudnn64_9.dll"})
         {
@@ -36,7 +39,7 @@ internal static unsafe class Cuda
         string? path=name switch {
             "cudart" => Path.Combine(Packages,"nvidia","cuda_runtime","bin","cudart64_12.dll"),
             "nvrtc" => Path.Combine(Packages,"nvidia","cuda_nvrtc","bin","nvrtc64_120_0.dll"),
-            "onnxruntime" => Path.Combine(Packages,"onnxruntime","capi","onnxruntime.dll"),
+            "onnxruntime" => Path.Combine(OrtDirectory,"onnxruntime.dll"),
             _ => null};
         return path is null ? 0 : NativeLibrary.Load(path);
     }
@@ -115,15 +118,29 @@ internal sealed unsafe class DeviceBuffer:IDisposable
     internal nint Pointer {get;private set;}
     internal nuint Bytes {get;}
     readonly bool metadataRead;
-    internal DeviceBuffer(long bytes,bool metadataRead=false) { if(bytes<=0 || bytes>512L*1024*1024) throw new ArgumentOutOfRangeException(nameof(bytes)); this.metadataRead=metadataRead;Bytes=(nuint)bytes; Cuda.Check(Cuda.cudaMalloc(out nint p,Bytes));Pointer=p; }
-    internal void Zero()=>Cuda.Check(Cuda.cudaMemset(Pointer,0,Bytes));
-    internal void Upload<T>(T[] values) where T:unmanaged { if((nuint)(values.Length*sizeof(T))>Bytes) throw new ArgumentException("GPU_UPLOAD_SIZE"); fixed(T* p=values) Cuda.Check(Cuda.cudaMemcpy(Pointer,(nint)p,(nuint)(values.Length*sizeof(T)),1)); }
+    internal DeviceBuffer(long bytes,bool metadataRead=false) {
+        if(bytes<=0 || bytes>512L*1024*1024) throw new ArgumentOutOfRangeException(nameof(bytes));
+        this.metadataRead=metadataRead;Bytes=(nuint)bytes;
+        if(GraphicsBackend.Host)Pointer=(nint)NativeMemory.AllocZeroed(Bytes);
+        else {Cuda.Check(Cuda.cudaMalloc(out nint p,Bytes));Pointer=p;}
+    }
+    internal void Zero() {
+        if(GraphicsBackend.Host)NativeMemory.Clear((void*)Pointer,Bytes);
+        else Cuda.Check(Cuda.cudaMemset(Pointer,0,Bytes));
+    }
+    internal void Upload<T>(T[] values) where T:unmanaged {
+        nuint length=checked((nuint)values.Length*(nuint)sizeof(T));
+        if(length>Bytes)throw new ArgumentException("GPU_UPLOAD_SIZE");
+        if(GraphicsBackend.Host)values.AsSpan().CopyTo(new Span<T>((void*)Pointer,values.Length));
+        else fixed(T* p=values) Cuda.Check(Cuda.cudaMemcpy(Pointer,(nint)p,length,1));
+    }
     // Only bounded scalar metadata can cross D2H. A caller cannot download image pixels.
     internal T[] Metadata<T>(int count) where T:unmanaged {
-        if(!metadataRead || count<0 || count*sizeof(T)>32768 || (nuint)(count*sizeof(T))>Bytes) throw new ArgumentException("METADATA_BOUND_OR_IMAGE_DOWNLOAD_FORBIDDEN");
+        if(!metadataRead || count<0 || count>32768/sizeof(T) || (nuint)(count*sizeof(T))>Bytes) throw new ArgumentException("METADATA_BOUND_OR_IMAGE_DOWNLOAD_FORBIDDEN");
+        if(GraphicsBackend.Host)return new ReadOnlySpan<T>((void*)Pointer,count).ToArray();
         T[] result=new T[count];fixed(T* p=result) Cuda.Check(Cuda.cudaMemcpy((nint)p,Pointer,(nuint)(count*sizeof(T)),2));return result;
     }
-    public void Dispose() { if(Pointer!=0) { nint p=Pointer;Pointer=0;Cuda.Check(Cuda.cudaFree(p)); } }
+    public void Dispose() { if(Pointer!=0) { nint p=Pointer;Pointer=0;if(GraphicsBackend.Host)NativeMemory.Free((void*)p);else Cuda.Check(Cuda.cudaFree(p)); } }
 }
 
 internal sealed class KernelModule:IDisposable
@@ -131,6 +148,10 @@ internal sealed class KernelModule:IDisposable
     readonly nint module;
     readonly Dictionary<string,nint> funcs=new();
     internal KernelModule(string file,bool compile=false) {
+        if(GraphicsBackend.Host) {
+            if(compile)throw new InvalidOperationException("COMPILE_REQUIRES_CUDA");
+            return;
+        }
         string binary=Path.ChangeExtension(file,"ptx"),digest=binary+".source.sha256";
         string hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file))).ToLowerInvariant();
         if(compile){module=Cuda.Compile(File.ReadAllText(file),binary);File.WriteAllText(digest,hash);}
@@ -140,8 +161,14 @@ internal sealed class KernelModule:IDisposable
         }
     }
     internal void Run(string name,int count,params ulong[] args) {
+        if(GraphicsBackend.Host) {
+            if(name is "white_init" or "white_join" or "white_stats" or "marker_candidates" or "locate" or "checksum" or "crop_gpu")
+                HostLocator.Run(name,count,args);
+            else HostCells.Run(name,count,args);
+            return;
+        }
         if(!funcs.TryGetValue(name,out nint f)) { int c=Cuda.cuModuleGetFunction(out f,module,name);if(c!=0)throw new InvalidOperationException("CUDA_FUNCTION:"+name+":"+c);funcs[name]=f; }
         Cuda.Launch(f,count,args);
     }
-    public void Dispose()=>Cuda.cuModuleUnload(module);
+    public void Dispose(){if(module!=0)Cuda.cuModuleUnload(module);}
 }

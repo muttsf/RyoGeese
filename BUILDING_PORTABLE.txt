@@ -1,4 +1,17 @@
-Portable build workflow — RyoGeese 0.1.0-beta.8
+Portable build workflow — RyoGeese 0.1.0-beta.9
+
+本版默认组装一个 Windows x64 安装包，内含 NVIDIA CUDA 和 AMD DirectML 两套运行库。
+NVIDIA 显卡优先使用 CUDA，只有 AMD 显卡时自动选择 DirectML。AMD 理论兼容，待实卡验证。
+先按 DEPENDENCIES.json 准备所有依赖，核对 SHA-256，再依次执行第 2、3、4 节的命令。
+若修改读取器源码，先按第 5 节编译并审核新的依赖摘要。打包前后均保留原始文件字节。
+第 1 节列出 DirectML 的 NuGet 来源与文件名。把三份 DLL 放到依赖目录的 runtime/directml/，
+把五份许可和第三方声明按清单命名放到 runtime/directml/notices/。
+第 3 节会生成完整目录和“显卡自检.cmd”。在目录中运行自检，再按第 7 节核查安装器。
+游戏插件仍单独分发，已安装 Dash 1.52-DHT-dev.28 的玩家可直接沿用。
+
+One Windows x64 installer includes both NVIDIA CUDA and AMD DirectML by default.
+RyoGeese prefers NVIDIA with CUDA and selects DirectML on AMD-only systems.
+Radeon compatibility is theoretical pending tests on AMD hardware.
 
 The app/ directory contains Python source, frozen configuration/reference data,
 the OCR model, visual supervision, and the shipped CUDA source/PTX. native/
@@ -15,10 +28,28 @@ listed in DEPENDENCIES.json. An installation of the matching release can supply
 these dependencies. The builder does not copy its user configuration or logs.
 No automatic upstream downloader is implemented. Arbitrary newer packages will
 be rejected by the hash checks and need a separate reviewed dependency update.
-Versions: CPython 3.10.8/Tcl-Tk 8.6.12; .NET runtime 8.0.32; ONNX Runtime 1.23.2;
+The build uses CPython 3.10.8/Tcl-Tk 8.6.12, .NET runtime 8.0.32 and
+ONNX Runtime 1.23.2 for CUDA. The NVIDIA dependencies are
 NVIDIA cublas-cu12 12.9.2.10, cuda-nvrtc-cu12 12.9.86, cuda-runtime-cu12 12.9.79,
 cufft-cu12 11.4.1.4, curand-cu12 10.3.10.19 and cudnn-cu12 9.27.0.42.
-Vendor notices and original NuGet metadata are under app/notices/.
+Keep the CUDA runtime under runtime/gpu/. The source tree includes vendor
+notices and NuGet metadata under app/notices/.
+
+For DirectML, copy these files from the two pinned NuGet packages into the
+dependency directory. The first column is relative to each package root.
+Verify the exact paths, sizes and hashes against DEPENDENCIES.json.
+
+Microsoft.ML.OnnxRuntime.DirectML 1.23.0
+runtimes/win-x64/native/onnxruntime.dll  -> runtime/directml/onnxruntime.dll
+runtimes/win-x64/native/onnxruntime_providers_shared.dll  -> runtime/directml/onnxruntime_providers_shared.dll
+LICENSE  -> runtime/directml/notices/OnnxRuntime-LICENSE.txt
+ThirdPartyNotices.txt  -> runtime/directml/notices/OnnxRuntime-ThirdPartyNotices.txt
+
+Microsoft.AI.DirectML 1.15.4
+bin/x64-win/DirectML.dll  -> runtime/directml/DirectML.dll
+LICENSE.txt  -> runtime/directml/notices/DirectML-LICENSE.txt
+LICENSE-CODE.txt  -> runtime/directml/notices/DirectML-LICENSE-CODE.txt
+ThirdPartyNotices.txt  -> runtime/directml/notices/DirectML-ThirdPartyNotices.txt
 
 2. Build the small windowed launcher, from repository root
 python -B installer/build_launcher.py --compiler <Windows-Framework64-v4.0.30319-csc.exe> --output app/点我启动.exe
@@ -29,8 +60,9 @@ Assembly/file/informational versions are generated from app/release.json at buil
 time; no separate version literal is maintained in Launcher.cs.
 
 3. Assemble a NEW payload directory, from repository root
-python -B installer/prepare_payload.py --dependency-root <clean-dependencies> --output <new-payload> --build-id 0.1.0-beta.8
-The output must not exist. All dependencies are verified before output creation.
+python -B installer/prepare_payload.py --dependency-root <clean-dependencies> --output <new-payload> --build-id 0.1.0-beta.9
+The output directory must be new. The builder checks both sets of dependencies
+against DEPENDENCIES.json and includes 显卡自检.cmd in the payload.
 Before assembly and before installer compilation, publish_guard.py rejects saved
 SIMC records, bindings, sessions/logs, raw exports and nonempty sourceText JSON.
 This check never deletes the publisher's AppData or other local player settings.
@@ -63,7 +95,16 @@ program source name dash.cu. app/reader/gpu/dash.ptx is the accepted compiled fi
 A different CUDA compiler produces a new artifact needing verification; successful
 compilation alone does not prove matching OCR output or GPU execution.
 
-7. Installer validation
+7. Reader and installer validation
+From the assembled payload directory, run 显卡自检.cmd to check the selected
+adapter, texture transfers and OCR warm-up with a synthetic image. Look for
+OFFLINE_ADAPTER_CHECK, success=true and the expected adapter and backend.
+These commands run the individual offline checks from the same directory.
+runtime\dotnet\dotnet.exe reader\bin\GpuDash.dll --offline-backends
+runtime\dotnet\dotnet.exe reader\bin\GpuDash.dll --offline-adapter
+runtime\dotnet\dotnet.exe reader\bin\GpuDash.dll --offline-retry-guards
+See AMD_PREVIEW.md for in-game checks and the limits of the offline tests.
+
 Test fresh install, owned upgrade/old-media cleanup, invalid markers, reparse
 directories and preservation of unknown files and user settings in an isolated
 namespace. NSIS /D and _?= must be the final UNQUOTED command-line items even
@@ -74,6 +115,7 @@ The fixture must never inherit the real product's InstallDirRegKey or fallback.
 8. Release
 Pair this desktop build with Dash 1.52-DHT-dev.28. Distribute the addon separately
 as RyoGeese-Dash-dev28.zip with MindBlastBox01/ at the archive root.
+Attach the unchanged dev28 archive from beta.8 to the beta.9 desktop release.
 The single user version and GitHub URL come from app/release.json. Publish actual
 source and installer together only after licensing, privacy and functional review.
 Publish the exact tagged corresponding source alongside the installer. The project

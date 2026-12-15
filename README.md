@@ -6,13 +6,15 @@
 
 由手电加鞭制作的免费开源早期测试版。通过视觉识别读取独立的 Dash 插件显示的信息，在本机给出技能推荐。做这个工具的初衷很简单，我觉得魔兽世界自带的技能推荐还不够好用，希望大家都能轻松上手。个人认为尤其适合打团本，想把爆发留给某个阶段或目标时，点一下“暂缓爆发”就行。
 
-本版新增**复仇恶魔猎手、痛苦术士和毁灭术士**单目标推荐。复仇已通过单目标木桩测试。**痛苦和毁灭开放试用，仍待游戏内实测。** 八个专精的常规推荐窗口都支持上栏主动饰品提示。
+**NVIDIA 和 AMD 显卡共用一个安装包。** RyoGeese 优先使用 NVIDIA 显卡和 CUDA，只有 AMD 显卡时自动使用 DirectML。**AMD 显卡目前为理论兼容，待实机验证。** 详见[显卡自检与测试说明](AMD_PREVIEW.md)。
+
+复仇恶魔猎手（湮灭者）已通过单目标木桩测试。**痛苦和毁灭开放试用，仍待游戏内实测。** 八个专精的常规推荐窗口都支持上栏主动饰品提示。
 
 增辉用三个格子提醒黑檀之力、火焰吐息和地壳激变的时机。湮灭、浩劫恶魔猎手、暗牧（虚空编织者）和恶魔术（恶魔使徒）继续提供单目标技能和按键推荐。
 
-**[下载软件](https://github.com/muttsf/RyoGeese/releases) · [公开版配套插件](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.8/RyoGeese-Dash-dev28.zip) · [反馈问题](https://github.com/muttsf/RyoGeese/issues)**
+**[下载软件](https://github.com/muttsf/RyoGeese/releases) · [公开版配套插件](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.9/RyoGeese-Dash-dev28.zip) · [反馈问题](https://github.com/muttsf/RyoGeese/issues)**
 
-当前公开测试版 **0.1.0-beta.8**，配套 **Dash 1.52-DHT-dev.28**。复仇、痛苦、毁灭、增辉、湮灭和浩劫支持正式服 **12.1.7** 的完整角色导出。暗牧和恶魔术继续支持 **12.1.5、12.1.7** 的已适配导出。
+当前公开测试版 **0.1.0-beta.9**，配套 **Dash 1.52-DHT-dev.28**。复仇、痛苦、毁灭、增辉、湮灭和浩劫支持正式服 **12.1.7** 的完整角色导出。暗牧和恶魔术继续支持 **12.1.5、12.1.7** 的已适配导出。
 
 喜欢这个项目的话，欢迎点个 **Star**，也欢迎通过 Issues 和 PR 一起改进。
 
@@ -39,8 +41,8 @@
 第一次使用，需要分别安装**桌面软件**和**游戏插件**。
 
 1. 打开[软件下载页](https://github.com/muttsf/RyoGeese/releases)，在附件 **Assets** 中下载名称以 **`x64-Setup.exe`** 结尾的安装包，运行并完成安装。普通用户不需要下载源码 ZIP。
-2. 下载配套的 **`RyoGeese-Dash-dev28.zip`**。退出游戏，将压缩包中的 `MindBlastBox01` 文件夹放进正式服 `_retail_/Interface/AddOns/`。升级时请一起更新插件，以便读取新专精和饰品状态。复仇需要 dev28 区分存活脱战和死亡。
-3. 进入游戏并启用 Dash，确认整个插件面板可见。打开 RyoGeese，也可以双击软件安装目录中的 **`点我启动.exe`**。
+2. 下载配套的 **`RyoGeese-Dash-dev28.zip`**。退出游戏，将压缩包中的 `MindBlastBox01` 文件夹放进正式服 `_retail_/Interface/AddOns/`。已安装 dev28 的玩家可直接沿用。更早版本请更新到 dev28，以便读取饰品状态，并区分复仇角色存活脱战和死亡。
+3. 使用 Radeon 显卡的玩家可先在安装目录双击 **`显卡自检.cmd`**。进入游戏并启用 Dash，确认整个面板可见，再打开 RyoGeese 或双击安装目录中的 **`点我启动.exe`**。
 
 桌面软件和游戏插件分别安装、更新。当前软件测试版**未作数字签名**。请从本项目发布页下载，页面同时提供源码和 `SHA256SUMS.txt` 校验文件。
 
@@ -133,12 +135,12 @@
 | 游戏 | 正式服 90 级角色。复仇、痛苦、毁灭、增辉、湮灭和浩劫支持 **12.1.7**，暗牧和恶魔术支持 **12.1.5 或 12.1.7**。具体天赋由导入检查确定。 |
 | 系统与显卡实测 | **Windows 11 + NVIDIA RTX 5080**。 |
 | 其他 NVIDIA 显卡 | **RTX 30 系及以上为理论兼容目标**，没有逐型号实机验证。 |
-| AMD | AMD CPU 可以使用；**AMD 显卡暂不支持**。 |
+| AMD | AMD 处理器可用。支持 DirectX 12 的 Radeon 显卡可试用 [DirectML](AMD_PREVIEW.md)，**理论兼容，待 AMD 实卡验证**。 |
 | 内存与运行环境 | **8GB 内存没有实机兼容保证**；显卡驱动及微软 Visual C++ x64 运行库需满足程序要求。 |
 
-**作者补充：**
+**作者早期留言（保留原文）**
 
-后续会想办法制作A卡的支持但是目前无法保证且没有A卡可以测试。个人第一次制作采用成熟的CUDA库工具，后续会想办法支持，并承诺蓝宝石7900XTX是世界上最美的显卡。
+> 后续会想办法制作A卡的支持但是目前无法保证且没有A卡可以测试。个人第一次制作采用成熟的CUDA库工具，后续会想办法支持，并承诺蓝宝石7900XTX是世界上最美的显卡。
 
 ## 常见问题
 
@@ -188,15 +190,17 @@
 
 RyoGeese is a free, open-source desktop tool by **手电加鞭**. It reads the separate Dash addon on screen and shows the recommended ability and keybind.
 
-This release adds single-target recommendations for **Vengeance Demon Hunter, Affliction Warlock, and Destruction Warlock**. Vengeance passed a single-target dummy test. **Affliction and Destruction are available for testing and still need in-game verification.** All eight specializations support the on-use trinket reminder in the standard recommendation window.
+**One installer covers NVIDIA and AMD GPUs.** RyoGeese prefers NVIDIA with CUDA. On systems with only AMD GPUs, it selects DirectML automatically. **Radeon compatibility is theoretical pending tests on AMD hardware.** See the [graphics self-test and testing notes](AMD_PREVIEW.md#english).
+
+Vengeance Demon Hunter (Annihilator) passed a single-target dummy test. **Affliction and Destruction are available for testing and still need in-game verification.** All eight specializations support the on-use trinket reminder in the standard recommendation window.
 
 Augmentation Evoker keeps its three reminders for Ebon Might, Fire Breath, and Upheaval. Devastation Evoker, Havoc Demon Hunter, Voidweaver Shadow Priest, and Diabolist Demonology Warlock continue to offer single-target recommendations.
 
 Use Hold Burst to save major cooldowns for a particular raid phase or target.
 
-**[Download desktop app](https://github.com/muttsf/RyoGeese/releases) · [Public release addon](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.8/RyoGeese-Dash-dev28.zip) · [Report an issue](https://github.com/muttsf/RyoGeese/issues)**
+**[Download desktop app](https://github.com/muttsf/RyoGeese/releases) · [Public release addon](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.9/RyoGeese-Dash-dev28.zip) · [Report an issue](https://github.com/muttsf/RyoGeese/issues)**
 
-Public beta **0.1.0-beta.8** pairs with **Dash 1.52-DHT-dev.28**. Vengeance, Affliction, Destruction, Augmentation, Devastation, and Havoc support full retail **12.1.7** exports. Shadow and Demonology support compatible exports from **12.1.5 and 12.1.7**.
+Public beta **0.1.0-beta.9** pairs with **Dash 1.52-DHT-dev.28**. Vengeance, Affliction, Destruction, Augmentation, Devastation, and Havoc support full retail **12.1.7** exports. Shadow and Demonology support compatible exports from **12.1.5 and 12.1.7**.
 
 If you like this project, please consider giving it a **Star**. Issues and pull requests are welcome.
 
@@ -223,8 +227,8 @@ When reporting a problem, include your talent setup, the approximate time, and t
 First-time users need to install both the **desktop app** and the **game addon** separately.
 
 1. Open the [download page](https://github.com/muttsf/RyoGeese/releases). Under **Assets**, download the installer whose name ends in **`x64-Setup.exe`**, run it, and finish installation. Players do not need the source ZIP.
-2. Download **`RyoGeese-Dash-dev28.zip`**. Exit the game and extract the `MindBlastBox01` folder into `_retail_/Interface/AddOns/`. Update Dash alongside the app for the new panels and trinket status. Vengeance needs dev28 to distinguish an out-of-combat player from a dead player.
-3. Launch the game, enable Dash, and keep its entire panel visible. Open RyoGeese, or double-click **`点我启动.exe`** in the application's installation folder.
+2. Download **`RyoGeese-Dash-dev28.zip`**. Exit the game and extract the `MindBlastBox01` folder into `_retail_/Interface/AddOns/`. If you already have dev28, keep it. Earlier versions need an update for the trinket reminder and for Vengeance to distinguish an out-of-combat player from a dead player.
+3. If you use a Radeon GPU, first run **`显卡自检.cmd`** in the installation folder to check your setup. Launch the game, enable Dash, and keep the entire panel visible. Open RyoGeese or double-click **`点我启动.exe`** in the installation folder.
 
 The app and addon are installed and updated separately. This test release is **not digitally signed**. Download it from this project's release page, which also provides the corresponding source and `SHA256SUMS.txt`.
 
@@ -317,10 +321,10 @@ A pack may contain icons for multiple specializations. See [ICON_IMPORT.txt](ICO
 | Game | Level 90 on retail. Vengeance, Affliction, Destruction, Augmentation, Devastation, and Havoc support **12.1.7**. Shadow and Demonology support **12.1.5 or 12.1.7**. The import check determines talent support. |
 | Tested system and GPU | **Windows 11 + NVIDIA RTX 5080**. |
 | Other NVIDIA GPUs | **RTX 30 series and newer are theoretical compatibility targets**, without testing on every model. |
-| AMD | AMD CPUs can be used. **AMD GPUs are not currently supported.** |
+| AMD | AMD processors are supported. Radeon GPUs with DirectX 12 can try [DirectML](AMD_PREVIEW.md#english). **Compatibility is theoretical pending tests on AMD hardware.** |
 | Memory and runtime environment | **There is no real-machine compatibility guarantee for 8GB RAM configurations.** The GPU driver and Microsoft Visual C++ x64 runtime must meet the application's requirements. |
 
-**Author's note:** “I will try to add AMD GPU support, but I cannot guarantee it yet and do not have an AMD card for testing. This is my first software project, and I used mature CUDA libraries and tools. I will look for ways to support AMD in the future, and I hereby promise that the Sapphire 7900 XTX is the most beautiful graphics card in the world.”
+**Earlier note from the author**  “I will try to add AMD GPU support, but I cannot guarantee it yet and do not have an AMD card for testing. This is my first software project, and I used mature CUDA libraries and tools. I will look for ways to support AMD in the future, and I hereby promise that the Sapphire 7900 XTX is the most beautiful graphics card in the world.”
 
 ### Frequently asked questions
 

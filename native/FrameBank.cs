@@ -7,7 +7,7 @@ namespace GpuDash;
 internal record Region(int X,int Y,int Width,int Height);
 internal record FrameStamp(long Ordinal,long Generation,long ReceivedTicks,long CopyQueuedTicks,long NativeTicks,int WindowWidth,int WindowHeight,Region Region);
 
-// Three reusable GPU slots: reader, latest, writer. No CPU pixels and no frame list.
+// Three reusable GPU slots: reader, latest, writer. The selected reader copies only its lease.
 // The GPU worker owns registration/disposal; the WGC callback only submits D3D copies.
 internal sealed class FrameBank:IDisposable
 {

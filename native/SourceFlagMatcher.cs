@@ -20,7 +20,8 @@ internal sealed class SourceFlagMatcher:IDisposable
     readonly string[] names;
     readonly double[][] logical;
     readonly nint module,function;
-    readonly DeviceBuffer jobs,output;
+    readonly DeviceBuffer? jobs,output;
+    readonly (byte[] Zero,byte[] One)? hostMasks;
     bool disposed;
 
     internal SourceFlagMatcher(ReaderProfile profile,string? boundAssetSha256,JsonElement layout)
@@ -31,6 +32,10 @@ internal sealed class SourceFlagMatcher:IDisposable
         if(ZeroHash==OneHash)throw new InvalidOperationException("SOURCE_FLAG_TEMPLATE_AMBIGUOUS");
         names=Enumerable.Range(1,3).SelectMany(i=>Suffixes.Select(s=>$"S{i}_{s}")).ToArray();
         logical=names.Select(name=>layout.GetProperty("cells").GetProperty(name).EnumerateArray().Select(x=>x.GetDouble()).ToArray()).ToArray();
+        if(GraphicsBackend.Host) {
+            hostMasks=(zero,one);
+            return;
+        }
         string source=BuildCuda(zero,one);
         nint built=0,found=0;DeviceBuffer? allocatedJobs=null,allocatedOutput=null;
         try {
@@ -110,13 +115,21 @@ internal sealed class SourceFlagMatcher:IDisposable
             return Unknown("SOURCE_FLAG_GEOMETRY_INVALID");
         int margin=Math.Max(2,(int)Math.Round(1.5*geometry.Scale));
         int[] prepared=logical.SelectMany(rect=>geometry.Pixels(rect).Concat(new[]{margin})).ToArray();
-        jobs.Upload(prepared);
-        Cuda.Launch(function,9,Cuda.Ptr(originalImage.Pointer),(ulong)width,(ulong)height,Cuda.Ptr(jobs.Pointer),Cuda.Ptr(output.Pointer));
-        Cuda.Check(Cuda.cudaDeviceSynchronize());
-        // Only nine bounded scalar result records cross D2H, never masks/pixels.
-        int[] raw=output.Metadata<int>(9*8);var result=new SourceFlagMatch[9];
+        int[]? raw=null;
+        if(hostMasks is null) {
+            jobs!.Upload(prepared);
+            Cuda.Launch(function,9,Cuda.Ptr(originalImage.Pointer),(ulong)width,(ulong)height,Cuda.Ptr(jobs.Pointer),Cuda.Ptr(output!.Pointer));
+            Cuda.Check(Cuda.cudaDeviceSynchronize());
+            // Only nine bounded scalar result records cross D2H, never masks/pixels.
+            raw=output.Metadata<int>(9*8);
+        }
+        // The reason strings below are shared protocol values for both paths.
+        var result=new SourceFlagMatch[9];
         for(int i=0;i<9;i++) {
-            int status=raw[i*8];string? token=status==1?"0":status==2?"1":null;
+            int status=hostMasks is {} masks
+                ? HostStatus(originalImage.Pointer,width,height,prepared.AsSpan(i*5,5),masks.Zero,masks.One)
+                : raw![i*8];
+            string? token=status==1?"0":status==2?"1":null;
             string reason=status switch {1 or 2=>"GPU_SOURCE_FLAG_EXACT_BINARY_MATCH",-1=>"SOURCE_FLAG_RECT_OUTSIDE_IMAGE",
                 -2=>"SOURCE_FLAG_COMPLETE_WHITE_BORDER_REQUIRED",-3=>"SOURCE_FLAG_BAND_OR_MARGIN_INVALID",
                 -4=>"SOURCE_FLAG_BLANK",-5=>"SOURCE_FLAG_GLYPH_TOUCHES_BOUNDARY",-7=>"SOURCE_FLAG_AMBIGUOUS_MATCH",
@@ -126,11 +139,61 @@ internal sealed class SourceFlagMatcher:IDisposable
         return result;
     }
 
+    // Same predicates as source_flag_exact below. Input is the validated,
+    // tightly packed current BGRA frame. No pixel data escapes this call.
+    static unsafe int HostStatus(nint address,int width,int height,ReadOnlySpan<int> job,
+        ReadOnlySpan<byte> zero,ReadOnlySpan<byte> one)
+    {
+        var frame=new ReadOnlySpan<byte>((void*)address,checked(width*height*4));
+        int x=job[0],y=job[1],w=job[2],h=job[3],margin=job[4];
+        if(x<0||y<0||w<=0||h<=0||w>width-x||h>height-y)return -1;
+        int bw=w-2*margin,bh=h-2*margin;
+        if(margin<2||bw<=0||bh<=0||bw>80||bh>80)return -3;
+        for(int side=0;side<4;side++) {
+            bool horizontal=side<2;
+            int pos=side switch {0=>y,1=>y+h,2=>x,_=>x+w};
+            int begin=(horizontal?x:y)+3,end=(horizontal?x+w:y+h)-3;
+            if(end<=begin)return -2;
+            bool complete=false;
+            for(int line=pos-2;line<=pos+2&&!complete;line++) {
+                if(line<0||line>=(horizontal?height:width))continue;
+                complete=true;
+                for(int z=begin;z<end;z++) {
+                    int q=(horizontal?line*width+z:z*width+line)*4;
+                    if(frame[q]<225||frame[q+1]<225||frame[q+2]<225) {complete=false;break;}
+                }
+            }
+            if(!complete)return -2;
+        }
+        static bool Ink(ReadOnlySpan<byte> pixels,int q)=>
+            pixels[q]>150||pixels[q+1]>150||pixels[q+2]>150;
+        int origin=(y+margin)*width+x+margin;
+        int xmin=bw,ymin=bh,xmax=-1,ymax=-1;
+        for(int row=0;row<bh;row++)for(int col=0;col<bw;col++) {
+            if(!Ink(frame,(origin+row*width+col)*4))continue;
+            xmin=Math.Min(xmin,col);xmax=Math.Max(xmax,col);
+            ymin=Math.Min(ymin,row);ymax=Math.Max(ymax,row);
+        }
+        if(xmax<0)return -4;
+        if(xmin==0||ymin==0||xmax==bw-1||ymax==bh-1)return -5;
+        int gw=xmax-xmin+1,gh=ymax-ymin+1;
+        if(gh!=14||gw is not (7 or 4))return -6;
+        // The two masks have different widths, so at most one can match.
+        var mask=gw==7?zero:one;
+        for(int row=0;row<gh;row++)for(int col=0;col<gw;col++) {
+            int q=(origin+(ymin+row)*width+xmin+col)*4;
+            if(Ink(frame,q)!=(mask[row*gw+col]!=0))return -6;
+        }
+        return gw==7?1:2;
+    }
+
     public void Dispose()
     {
-        if(disposed)return;disposed=true;var errors=new List<Exception>();
-        try{output.Dispose();}catch(Exception e){errors.Add(e);}
-        try{jobs.Dispose();}catch(Exception e){errors.Add(e);}
+        if(disposed)return;disposed=true;
+        if(hostMasks is not null)return;
+        var errors=new List<Exception>();
+        try{output!.Dispose();}catch(Exception e){errors.Add(e);}
+        try{jobs!.Dispose();}catch(Exception e){errors.Add(e);}
         try{int result=Cuda.cuModuleUnload(module);if(result!=0)errors.Add(new InvalidOperationException("SOURCE_FLAG_CUDA_UNLOAD:"+result));}
         catch(Exception e){errors.Add(e);}
         if(errors.Count>0)throw new AggregateException("SOURCE_FLAG_CLEANUP_FAILED",errors);

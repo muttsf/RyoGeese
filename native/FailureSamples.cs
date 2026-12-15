@@ -40,6 +40,7 @@ internal sealed class FailureSamples
     void Disable(string reason){disabled=true;Live.Emit(new{kind="diagnostic_tile_error",reason,diagnosticDisabled=true});}
     static unsafe byte[] Download(DeviceBuffer tile,int count) {
         if(count<=0||count>80*80*4||tile.Bytes!=(nuint)count)throw new ArgumentException("FAILURE_TILE_DOWNLOAD_BOUND");
+        if(GraphicsBackend.Host)return new ReadOnlySpan<byte>((void*)tile.Pointer,count).ToArray();
         byte[] bytes=new byte[count];fixed(byte* dst=bytes)Cuda.Check(Cuda.cudaMemcpy((nint)dst,tile.Pointer,(nuint)count,2));return bytes;
     }
 }

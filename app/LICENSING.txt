@@ -25,6 +25,7 @@ Third-party components are not relicensed as project-owned GPL source:
 - runtime/python/ and bundled Tcl/Tk: original PSF/Tcl/Tk and third-party terms;
 - runtime/dotnet/: Microsoft .NET Library Windows binary and third-party terms;
 - runtime/gpu/: original NVIDIA terms, including CUDA and current cuDNN redist terms;
+- runtime/directml/ includes Microsoft DirectML and ONNX Runtime. See runtime/directml/notices/ for their original terms.
 - reader/bin/ third-party DLLs: original NuGet / Microsoft SDK terms;
 - reader/upstream/ch_PP-OCRv4_rec_mobile.onnx: original RapidOCR/PaddleOCR Apache-2.0 terms.
 Component-to-notice mapping: notices/NOTICE_INDEX.txt, NUMBERED_NOTICE_INDEX.json

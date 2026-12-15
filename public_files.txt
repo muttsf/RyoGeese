@@ -1,5 +1,6 @@
 .gitattributes
 .gitignore
+AMD_PREVIEW.md
 BUILDING.txt
 BUILDING_PORTABLE.txt
 BUILD_RECORD.txt
@@ -231,6 +232,7 @@ app/visual_runtime/live_defaults.json
 app/visual_runtime/owned_process.py
 app/visual_runtime/runtime_lock.json
 app/发布候选说明.txt
+app/显卡自检.cmd
 app/启动软件.ps1
 app/图标导入规则.txt
 app/打开RyoGeese.cmd
@@ -249,7 +251,10 @@ native/DiagnosticChecks.cs
 native/FailureSamples.cs
 native/FrameBank.cs
 native/GpuDash.csproj
+native/GraphicsBackend.cs
 native/HavocReader.cs
+native/HostCells.cs
+native/HostLocator.cs
 native/LICENSING.txt
 native/Live.cs
 native/Locator.cs
