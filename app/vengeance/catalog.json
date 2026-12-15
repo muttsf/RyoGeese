@@ -1,0 +1,21 @@
+{
+  "client": "12.1.7.71319",
+  "traitSourceSHA256": "55d9cff9e647c7860f0c8a3b58a7d999cda63b45b4d6f0224091cf9603982a40",
+  "setID": 2056,
+  "setItems": [271535, 271536, 271537, 271538, 271540],
+  "setBonuses": {"2": 1296613, "4": 1296614},
+  "spells": {
+    "fracture": ["破裂", 263642],
+    "soul_cleave": ["灵魂裂劈", 228477],
+    "spirit_bomb": ["幽魂炸弹", 247454],
+    "fiery_brand": ["烈火烙印", 204021],
+    "metamorphosis": ["恶魔变形", 187827],
+    "immolation_aura": ["献祭光环", 258920],
+    "sigil_of_flame": ["烈焰咒符", 204596],
+    "sigil_of_spite": ["怨念咒符", 390163],
+    "soul_carver": ["灵魂切削", 207407],
+    "felblade": ["邪能之刃", 232893],
+    "reavers_glaive": ["收割者战刃", 1283344],
+    "throw_glaive": ["投掷利刃", 204157]
+  }
+}

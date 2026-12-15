@@ -1,4 +1,5 @@
 """Shared Evoker setup, manual overlay, supervised read-only session and local review."""
+from dataclasses import replace
 from hashlib import sha256
 import json
 import os
@@ -18,6 +19,7 @@ from log_files import default_logs, local_time
 from main_window import BG, MUTED, setup_cards
 from package_paths import ROOT
 from pipeline_types import View
+from trinket_hint import trinket_ready
 from recommendation_window import RecommendationWindow
 from setup_dialogs import KeyMappingDialog, SimcDialog
 from .monitor import MonitorWindow, STALE_HINT, STALE_MS, snapshot
@@ -410,7 +412,7 @@ class Window:
         except (ValueError,OSError):
             self.display(None,"读取已结束")
 
-    def display(self, skill, reason, extra="", *, caption=None):
+    def display(self, skill, reason, extra="", *, caption=None, trinket=False):
         if self.monitoring:
             if self.overlay:
                 self.overlay.show(message=reason)
@@ -422,9 +424,15 @@ class Window:
         self.current = View(skill,title,key,reason,
                             self.mode,self.mode,False,False,details_json="{}",
                             auxiliary_hint=(reason if skill else "") if caption is None else caption,
-                            movement_hint=extra)
+                            movement_hint=extra, trinket13_ready=bool(skill and trinket and not self.hold))
         if self.overlay:
             self.overlay.render(self.current)
+
+    def clear_trinket(self):
+        if not self.monitoring and getattr(self, "current", None) and self.current.trinket13_ready:
+            self.current = replace(self.current, trinket13_ready=False)
+            if self.overlay:
+                self.overlay.render(self.current)
 
     def expire_rotation(self):
         self.last_rotation = None
@@ -504,7 +512,9 @@ class Window:
                 aura = "黑檀"
                 label = "?" if remaining is None else f"{remaining} 秒"
                 extra = f"{seconds//60}:{seconds%60:02}  {aura} {label}"
-        self.display(skill,reason,extra,caption=caption)
+        trinket = (not details.get("preview") and trinket_ready(
+            packet, skill, hold=self.hold, facts=facts, age_ms=age))
+        self.display(skill,reason,extra,caption=caption,trinket=trinket)
         self.log("frame",nativeFrameTicks=stamp,skill=skill,displayHint=reason,ready=buttons,state=facts,**details,
                  readMs=packet.get("readMs"),receivedAgeMs=packet.get("receivedAgeMs"),hold=self.hold,
                  unknownCells={r["name"]:[r.get("raw_text"),r.get("confidence")] for r in packet["facts"]
@@ -519,13 +529,17 @@ class Window:
                 break
             kind = packet.get("kind")
             if kind in ("error","stopped","eof"):
+                self.clear_trinket()
                 self.last_reason = packet.get("reason") or self.last_reason
                 if kind=="eof":
                     self.end()
                     self.status.set("读取已结束，请检查游戏窗口和 Dash。" + str(self.last_reason)[:120])
                     return
                 continue
-            if kind not in ("facts","clear") or not self.order.accept(packet):
+            if kind not in ("facts","clear"):
+                continue
+            if not self.order.accept(packet):
+                self.clear_trinket()
                 continue
             if kind == "clear":
                 self.last_rotation = None
@@ -556,6 +570,7 @@ class Window:
         self.timer = self.root.after(60,self.poll)
 
     def stop(self):
+        self.clear_trinket()
         if self.timer is not None:
             self.root.after_cancel(self.timer)
             self.timer = None

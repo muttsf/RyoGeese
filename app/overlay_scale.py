@@ -135,6 +135,7 @@ class OverlayScale:
             return
         w.normal.configure(padx=px(20), pady=px(14))
         w.icon.master.configure(pady=px(18))
+        w.trinket_badge.configure(font=("Microsoft YaHei UI",-px(16),"bold"),padx=px(4),pady=px(1))
         self.side = round(px(96) / 4) * 4
         w.icon.configure(width=self.side, height=self.side)
         w.icon.grid_configure(padx=(0, px(20)))
@@ -188,13 +189,15 @@ class OverlayScale:
     def fit(self, view, text):
         w, px = self.w, self._px
         key = (view.skill, view.skill_name, view.key, text, w.auxiliary_hint,
-               w.movement_hint, w.delayed, w.burst_status.get())
+               w.movement_hint, w.delayed, w.trinket_visible, w.burst_status.get())
         if key == self.last:
             return
         self.last = key
         if w.mode == "mini":
             hint = w.hint_labels[1]
             lines = "上一条" if w.delayed else "\n".join(filter(None, (w.auxiliary_hint, w.movement_hint)))
+            if w.trinket_visible and not w.delayed:
+                lines = " · ".join(filter(None,("主动",lines)))
             if lines:
                 hint.configure(text=lines)
                 hint.place(relx=.5, rely=1, anchor="s", y=-px(3))

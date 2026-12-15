@@ -1,4 +1,4 @@
-Portable build workflow — RyoGeese 0.1.0-beta.7
+Portable build workflow — RyoGeese 0.1.0-beta.8
 
 The app/ directory contains Python source, frozen configuration/reference data,
 the OCR model, visual supervision, and the shipped CUDA source/PTX. native/
@@ -29,7 +29,7 @@ Assembly/file/informational versions are generated from app/release.json at buil
 time; no separate version literal is maintained in Launcher.cs.
 
 3. Assemble a NEW payload directory, from repository root
-python -B installer/prepare_payload.py --dependency-root <clean-dependencies> --output <new-payload> --build-id 0.1.0-beta.7
+python -B installer/prepare_payload.py --dependency-root <clean-dependencies> --output <new-payload> --build-id 0.1.0-beta.8
 The output must not exist. All dependencies are verified before output creation.
 Before assembly and before installer compilation, publish_guard.py rejects saved
 SIMC records, bindings, sessions/logs, raw exports and nonempty sourceText JSON.
@@ -72,6 +72,8 @@ its fallback InstallDir, uninstall registry key, menu path and desktop link.
 The fixture must never inherit the real product's InstallDirRegKey or fallback.
 
 8. Release
+Pair this desktop build with Dash 1.52-DHT-dev.28. Distribute the addon separately
+as RyoGeese-Dash-dev28.zip with MindBlastBox01/ at the archive root.
 The single user version and GitHub URL come from app/release.json. Publish actual
 source and installer together only after licensing, privacy and functional review.
 Publish the exact tagged corresponding source alongside the installer. The project

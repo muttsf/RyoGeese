@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from queue import Empty
 import tempfile
+import time
 import tkinter as tk
 from tkinter import ttk
 from log_files import default_logs, local_time
@@ -16,6 +17,7 @@ from .session import Session
 from .keyboard import bindings
 from .yolo import Sample, Yolo
 from pipeline_types import View
+from trinket_hint import MAX_AGE_MS, frame_age_ms, trinket_ready
 from recommendation_window import RecommendationWindow
 from main_window import BG, MUTED, setup_cards
 from setup_dialogs import SimcDialog, KeyMappingDialog
@@ -169,7 +171,7 @@ class Window:
         except (OSError,ValueError,IndexError,RuntimeError) as exc:
             self.stop();self.status.set(str(exc));return
         self.unlock.delete(0,"end")
-        self.yolo_status="YOLO 待命" if self.yolo else ""
+        self.yolo_status="○" if self.yolo else ""
         self.status.set("")
         self.order=FrameOrder();self.hold=False;self.last_reason=""
         default_logs().write("推荐",dict(time=local_time(),spec="havoc",event="session_start",build=self.build,
@@ -205,7 +207,7 @@ class Window:
         try: self.session.send("relocate",revision=self.order.relocate())
         except (ValueError,OSError): self.blank("读取已结束")
 
-    def display(self,skill="",note="",auxiliary="",status="",hint="",followup="",movement=""):
+    def display(self,skill="",note="",auxiliary="",status="",hint="",followup="",movement="",*,trinket=False):
         key=self.keys.get(SHARED_KEY.get(skill,skill),"")
         if auxiliary and skill=="metamorphosis":
             retreat=" ".join(filter(None,(NAMES[auxiliary],self.keys.get(auxiliary))))
@@ -215,8 +217,14 @@ class Window:
             key=self.keys.get(SHARED_KEY.get(skill,skill),"")
         if followup: hint=" · ".join(filter(None,(hint,followup)))
         self.base_view=View(skill or None,NAMES.get(skill,status),key,"",self.mode,self.mode,False,False,
-                          details_json="{}",note=note,auxiliary_hint=hint,movement_hint=movement)
+                          details_json="{}",note=note,auxiliary_hint=hint,movement_hint=movement,
+                          trinket13_ready=bool(skill and trinket and not self.hold))
         self.render_status()
+
+    def clear_trinket(self):
+        if getattr(self,"base_view",None) and self.base_view.trinket13_ready:
+            self.base_view=replace(self.base_view,trinket13_ready=False)
+            self.render_status()
 
     def render_status(self):
         self.current=self.base_view
@@ -224,7 +232,7 @@ class Window:
         override=getattr(self,"yolo_override","")
         if override and status:
             self.current=replace(self.current,skill=override,skill_name=NAMES[override],
-                                 key=self.keys.get(override,""),note="",auxiliary_hint="",movement_hint="")
+                                 key=self.keys.get(override,""),note="",auxiliary_hint="",movement_hint="",trinket13_ready=False)
         if status:
             hint=" · ".join(filter(None,(status,self.current.auxiliary_hint)))
             self.current=replace(self.current,auxiliary_hint=hint)
@@ -267,7 +275,10 @@ class Window:
                     self.render_status()
                     return
                 continue
-            if kind not in ("facts","clear") or not self.order.accept(packet): continue
+            if kind not in ("facts","clear"): continue
+            if not self.order.accept(packet):
+                self.clear_trinket()
+                continue
             if kind=="clear":
                 reason=packet.get("reason","")
                 if self.yolo: self.yolo.invalidate("等待定位",disarm=reason!="NO_NEW_FRAME")
@@ -301,7 +312,14 @@ class Window:
                         and facts.get("buff.reavers_glaive.up") is True
                         and facts.get("buff.rending_strike.up") is False and facts.get("buff.glaive_flurry.up") is False):
                     followup=" ".join(filter(None,("变身后接收割者战刃",self.keys.get("reavers_glaive"))))
-                self.display(answer.skill,auxiliary=auxiliary,hint=hint,followup=followup,movement=movement)
+                trinket=False
+                if packet.get("trinket13Ready") is True and not answer.wait_status and not defer_retreat:
+                    age=frame_age_ms(packet)
+                    trinket=age is not None and trinket_ready(
+                        packet,answer.skill or auxiliary,hold=self.hold,facts=facts,age_ms=age)
+                    if trinket:self.trinket_until=time.monotonic()+(MAX_AGE_MS-age)/1000
+                self.display(answer.skill,auxiliary=auxiliary,hint=hint,followup=followup,movement=movement,
+                             trinket=trinket)
             elif defer_retreat:
                 self.display(status=answer.wait_status or "保持近战",hint="回避等邪能之刃")
             elif answer.wait_status:
@@ -332,11 +350,14 @@ class Window:
                 "state":facts,"ready":buttons,
                 "unknownCells":{row["name"]:[row.get("raw_text"),row.get("confidence"),row.get("reason")] for row in packet["facts"] if row.get("status")=="unknown"},
                 "readMs":packet.get("readMs"),"receivedAgeMs":packet.get("receivedAgeMs"),"overruns":packet.get("overrunRounds")})
+        if self.base_view.trinket13_ready and time.monotonic()>=self.trinket_until:
+            self.clear_trinket()
         if self.yolo:
             self.sync_yolo()
         self.timer=self.root.after(60,self.poll)
 
     def stop(self):
+        self.clear_trinket()
         if self.yolo:
             self.yolo.close()
             if hasattr(self,"base_view"): self.sync_yolo()

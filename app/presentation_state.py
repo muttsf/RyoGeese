@@ -1,6 +1,7 @@
 """Presentation model: retain the last delivered decision until explicitly changed."""
 import json,threading,uuid
 from pipeline_types import Work,Outcome,View
+from trinket_hint import MAX_AGE_MS, projected_trinket_ready
 
 def _single_bolt_hint(skill, details, mode):
     """Warn before the recommended builder fills the bar in these two situations."""
@@ -34,7 +35,10 @@ class BurstControl:
         with self.lock:return self.value
 
 class PresentationState:
-    def __init__(self,skills,keymap=None):
+    def __init__(self,skills,keymap=None,*,clock_ns=None):
+        self.clock_ns=clock_ns
+        self.trinket_job=None
+        self.trinket13_ready=False
         self.skills=dict(skills);self.keymap=dict(keymap or {})
         self.owner=threading.get_ident();self.session=None;self.clock=None
         self.profile=None;self.profile_version=0;self.control_version=0
@@ -50,6 +54,7 @@ class PresentationState:
         self._owner();self.session=uuid.uuid4().hex;self.clock=clock
         self.terminal=False;self.result=None;self.reason='WAITING_DECISION'
         self.single_bolt_hint=False
+        self.clear_trinket()
         return self.session
 
     def set_profile(self,identity,*,version=None):
@@ -65,11 +70,20 @@ class PresentationState:
         if self.terminal or mode==self.mode:return False
         self.mode=mode;self.control_version+=1
         self.single_bolt_hint=False
+        self.clear_trinket()
         self.controls.set(mode,self.control_version)
         return True
 
+    def clear_trinket(self):
+        self._owner()
+        self.trinket_job=None
+        self.trinket13_ready=False
+
     def note_waiting(self,reason):
         self._owner();self.waiting_reason=str(reason)[:160]
+        # Normal 10 ms polling often finds no queued packet between 500 ms samples.
+        if reason!='WAITING_FACTS':
+            self.clear_trinket()
 
     def offer(self,stamp,observation):
         self._owner()
@@ -79,6 +93,8 @@ class PresentationState:
         self.job+=1
         work=Work(stamp,self.profile,self.profile_version,self.control_version,self.fence,self.job,self.mode,payload)
         self.active_work=work
+        self.trinket_job=work.job
+        self.trinket13_ready=False
         return work
 
     def accept(self,outcome):
@@ -96,27 +112,40 @@ class PresentationState:
         # Existing outcomes without this opt-in keep their original behavior.
         details=json.loads(outcome.details_json)
         self.single_bolt_hint=False
+        self.trinket13_ready=False
         if details.get('recommendationDisposition')=='retain':
             if outcome.skill is not None:raise ValueError('RETAIN_RESULT_HAS_SKILL')
-            self.note_waiting(outcome.reason)
+            if self.active_work==outcome.work:self.note_waiting(outcome.reason)
+            else:self.waiting_reason=str(outcome.reason)[:160]
             return False
         # Delivery order belongs to the FIFO; this consumer has no age/job ranking.
         self.result=outcome;self.applied_mode=outcome.applied_mode;self.reason=outcome.reason
         if self.mode==outcome.applied_mode:
             self.single_bolt_hint=_single_bolt_hint(outcome.skill,details,self.mode)
+            # The skill still follows FIFO. Only the additional indicator must
+            # match the most recent job and the current burst setting.
+            if (self.mode=='auto' and outcome.work==self.active_work
+                    and self.trinket_job==outcome.work.job
+                    and outcome.work.control_version==self.control_version
+                    and outcome.work.stamp.session==self.session):
+                self.trinket13_ready=projected_trinket_ready(outcome,details)
         return True
 
     def invalidate(self,reason):
         """Explicit relocation/configuration boundary, never normal frame arrival."""
         self._owner();self.fence+=1;self.result=None;self.active_work=None;self.reason=reason
         self.single_bolt_hint=False
+        self.clear_trinket()
 
     def stop(self,reason='STOP'):
         self.invalidate(reason);self.terminal=True
 
     def view(self):
         self._owner();result=self.result;skill=result.skill if result is not None else None
+        if self.trinket13_ready and self.clock_ns is not None:
+            age=self.clock_ns()-result.work.stamp.received_ns
+            if not 0<=age<MAX_AGE_MS*1_000_000:self.clear_trinket()
         return View(skill,self.skills[skill] if skill else None,
             (self.keymap.get(skill) or '鼠标点击') if skill else None,self.reason,self.mode,self.applied_mode,
             self.applied_mode!=self.mode,self.terminal,result.details_json if result else None,
-            self.single_bolt_hint)
+            self.single_bolt_hint,trinket13_ready=self.trinket13_ready)

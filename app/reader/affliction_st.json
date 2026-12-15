@@ -1,0 +1,527 @@
+{
+  "schema": "affliction-visual/1",
+  "spec": 265,
+  "version": 1217,
+  "cells": [
+    {
+      "key": "spec",
+      "rect": [
+        165,
+        2,
+        44,
+        21
+      ],
+      "kind": "identity"
+    },
+    {
+      "key": "version",
+      "rect": [
+        513,
+        2,
+        51,
+        21
+      ],
+      "kind": "identity"
+    },
+    {
+      "key": "zero_reference",
+      "rect": [
+        302,
+        2,
+        31,
+        21
+      ],
+      "kind": "reference"
+    },
+    {
+      "key": "haunt.available",
+      "rect": [
+        80,
+        56,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "haunt.cooldown",
+      "rect": [
+        112,
+        56,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "agony.available",
+      "rect": [
+        80,
+        85,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "agony.cooldown",
+      "rect": [
+        112,
+        85,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "wither.available",
+      "rect": [
+        80,
+        114,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "wither.cooldown",
+      "rect": [
+        112,
+        114,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "corruption.available",
+      "rect": [
+        80,
+        143,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "corruption.cooldown",
+      "rect": [
+        112,
+        143,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "dark_harvest.available",
+      "rect": [
+        80,
+        172,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "dark_harvest.cooldown",
+      "rect": [
+        112,
+        172,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "malevolence.available",
+      "rect": [
+        80,
+        201,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "malevolence.cooldown",
+      "rect": [
+        112,
+        201,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "summon_darkglare.available",
+      "rect": [
+        80,
+        230,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "summon_darkglare.cooldown",
+      "rect": [
+        112,
+        230,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "malefic_grasp.available",
+      "rect": [
+        80,
+        259,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "malefic_grasp.cooldown",
+      "rect": [
+        112,
+        259,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "drain_soul.available",
+      "rect": [
+        234,
+        56,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "drain_soul.cooldown",
+      "rect": [
+        266,
+        56,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "shadow_bolt.available",
+      "rect": [
+        234,
+        85,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "shadow_bolt.cooldown",
+      "rect": [
+        266,
+        85,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "seed_of_corruption.available",
+      "rect": [
+        234,
+        114,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "seed_of_corruption.cooldown",
+      "rect": [
+        266,
+        114,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "unstable_affliction.available",
+      "rect": [
+        234,
+        143,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "unstable_affliction.cooldown",
+      "rect": [
+        266,
+        143,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "player.casting",
+      "rect": [
+        234,
+        172,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "player.cast_kind",
+      "rect": [
+        266,
+        172,
+        41,
+        24
+      ],
+      "kind": "number"
+    },
+    {
+      "key": "buff.nightfall.stack",
+      "rect": [
+        234,
+        201,
+        29,
+        24
+      ],
+      "kind": "stacks"
+    },
+    {
+      "key": "buff.shard_instability.stack",
+      "rect": [
+        266,
+        201,
+        41,
+        24
+      ],
+      "kind": "stacks"
+    },
+    {
+      "key": "target.attackable",
+      "rect": [
+        234,
+        230,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "dot.wither.up",
+      "rect": [
+        266,
+        230,
+        41,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "dot.corruption.up",
+      "rect": [
+        392,
+        56,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "player.moving",
+      "rect": [
+        392,
+        85,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "player.channel_kind",
+      "rect": [
+        392,
+        114,
+        46,
+        24
+      ],
+      "kind": "number"
+    },
+    {
+      "key": "player.cast.remains",
+      "rect": [
+        392,
+        143,
+        46,
+        24
+      ],
+      "kind": "ms"
+    },
+    {
+      "key": "player.channel.remains",
+      "rect": [
+        392,
+        172,
+        46,
+        24
+      ],
+      "kind": "ms"
+    },
+    {
+      "key": "gcd.max",
+      "rect": [
+        392,
+        201,
+        46,
+        24
+      ],
+      "kind": "ms"
+    },
+    {
+      "key": "gcd.remains",
+      "rect": [
+        392,
+        230,
+        46,
+        24
+      ],
+      "kind": "ms"
+    },
+    {
+      "key": "soul_shards",
+      "rect": [
+        392,
+        259,
+        46,
+        24
+      ],
+      "kind": "number"
+    },
+    {
+      "key": "buff.malevolence.remains",
+      "rect": [
+        523,
+        56,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "dot.wither.remains",
+      "rect": [
+        523,
+        85,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "dot.agony.remains",
+      "rect": [
+        523,
+        114,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "dot.corruption.remains",
+      "rect": [
+        523,
+        143,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "dot.unstable_affliction.remains",
+      "rect": [
+        523,
+        172,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "buff.cascading_calamity.remains",
+      "rect": [
+        523,
+        201,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "buff.unstable_empowerment.remains",
+      "rect": [
+        523,
+        230,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "buff.succulent_soul.remains",
+      "rect": [
+        523,
+        259,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "player.channeling",
+      "rect": [
+        234,
+        259,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "soul_shards.max",
+      "rect": [
+        266,
+        259,
+        41,
+        24
+      ],
+      "kind": "number"
+    },
+    {
+      "key": "player.input_context",
+      "rect": [
+        356,
+        0,
+        44,
+        26
+      ],
+      "kind": "number"
+    }
+  ]
+}

@@ -265,6 +265,165 @@
           "spellId": 357210
         }
       }
+    },
+    "demonhunter.vengeance.single": {
+      "label": "复仇",
+      "skills": {
+        "metamorphosis": {
+          "label": "恶魔变形",
+          "spellId": 187827
+        },
+        "fiery_brand": {
+          "label": "烈火烙印",
+          "spellId": 204021
+        },
+        "fracture": {
+          "label": "破裂",
+          "spellId": 263642
+        },
+        "soul_cleave": {
+          "label": "灵魂裂劈",
+          "spellId": 228477
+        },
+        "spirit_bomb": {
+          "label": "幽魂炸弹",
+          "spellId": 247454
+        },
+        "immolation_aura": {
+          "label": "献祭光环",
+          "spellId": 258920
+        },
+        "sigil_of_flame": {
+          "label": "烈焰咒符",
+          "spellId": 204596
+        },
+        "sigil_of_spite": {
+          "label": "怨念咒符",
+          "spellId": 390163
+        },
+        "soul_carver": {
+          "label": "灵魂切削",
+          "spellId": 207407
+        },
+        "felblade": {
+          "label": "邪能之刃",
+          "spellId": 232893
+        },
+        "reavers_glaive": {
+          "label": "收割者战刃",
+          "spellId": 1283344
+        },
+        "throw_glaive": {
+          "label": "投掷利刃",
+          "spellId": 204157
+        }
+      }
+    },
+    "warlock.destruction.single": {
+      "label": "毁灭术",
+      "skills": {
+        "soul_fire": {
+          "label": "灵魂之火",
+          "spellId": 6353
+        },
+        "conflagrate": {
+          "label": "燃烧",
+          "spellId": 17962
+        },
+        "chaos_bolt": {
+          "label": "混乱之箭",
+          "spellId": 116858
+        },
+        "summon_infernal": {
+          "label": "召唤地狱火",
+          "spellId": 1122
+        },
+        "malevolence": {
+          "label": "怨毒",
+          "spellId": 442726
+        },
+        "shadowburn": {
+          "label": "暗影灼烧",
+          "spellId": 17877
+        },
+        "wither": {
+          "label": "枯萎",
+          "spellId": 445468
+        },
+        "immolate": {
+          "label": "献祭",
+          "spellId": 348
+        },
+        "ruination": {
+          "label": "陨灭",
+          "spellId": 434635
+        },
+        "cataclysm": {
+          "label": "大灾变",
+          "spellId": 152108
+        },
+        "infernal_bolt": {
+          "label": "狱火箭",
+          "spellId": 434506
+        },
+        "incinerate": {
+          "label": "烧尽",
+          "spellId": 29722
+        }
+      }
+    },
+    "warlock.affliction.single": {
+      "label": "痛苦术",
+      "skills": {
+        "haunt": {
+          "label": "鬼影缠身",
+          "spellId": 48181
+        },
+        "agony": {
+          "label": "痛楚",
+          "spellId": 980
+        },
+        "wither": {
+          "label": "枯萎",
+          "spellId": 445468
+        },
+        "corruption": {
+          "label": "腐蚀术",
+          "spellId": 172
+        },
+        "dark_harvest": {
+          "label": "幽冥收割",
+          "spellId": 1257052
+        },
+        "malevolence": {
+          "label": "怨毒",
+          "spellId": 442726
+        },
+        "summon_darkglare": {
+          "label": "召唤黑眼",
+          "spellId": 205180
+        },
+        "malefic_grasp": {
+          "label": "灾难之握",
+          "spellId": 1261153
+        },
+        "drain_soul": {
+          "label": "吸取灵魂",
+          "spellId": 198590
+        },
+        "shadow_bolt": {
+          "label": "暗影箭",
+          "spellId": 686
+        },
+        "seed_of_corruption": {
+          "label": "腐蚀之种",
+          "spellId": 27243
+        },
+        "unstable_affliction": {
+          "label": "痛苦无常",
+          "spellId": 1259790
+        }
+      }
     }
   },
   "pack": {

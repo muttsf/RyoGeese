@@ -44,7 +44,7 @@ internal sealed class RunBudget
         return RecommendationStarted==0?"SETUP_WAIT_TIMEOUT":"DURATION_COMPLETE";
     }
 }
-internal enum Panel { Standard, Havoc, Augmentation, Devastation }
+internal enum Panel { Standard, Havoc, Augmentation, Devastation, Vengeance, Destruction, Affliction }
 internal static class SessionAssets
 {
     internal static JsonDocument Load(string root,ReaderBinding? binding,out byte[] actualAssetBytes) {
@@ -68,6 +68,17 @@ internal static class SessionAssets
         if(r.GetProperty("candidateRoot").GetString()!=root||r.GetProperty("intervalMs").GetInt32()!=interval||r.GetProperty("seconds").GetInt32()!=seconds||r.GetProperty("humanReady").GetBoolean()!=true)
             throw new InvalidOperationException("READY_BINDING_MISMATCH");
         bool hasHavoc=r.TryGetProperty("havocLayout",out var layout);
+        foreach(var (key,kind) in new[]{("affliction",Panel.Affliction),("destruction",Panel.Destruction)}) {
+            bool present=r.TryGetProperty(key+"Layout",out var warlock);
+            if(present!=(panel==kind) || (present && (warlock.ValueKind!=JsonValueKind.String ||
+                warlock.GetString()!=key+"-visual/1" || r.TryGetProperty("readerProfile",out _) ||
+                r.TryGetProperty("sourceReaderTrial",out _))))
+                throw new InvalidOperationException("WARLOCK_READY_BINDING_MISMATCH");
+        }
+        bool hasVengeance=r.TryGetProperty("vengeanceLayout",out var vengeance);
+        if(hasVengeance!=(panel==Panel.Vengeance) || (hasVengeance && (vengeance.ValueKind!=JsonValueKind.String || vengeance.GetString()!="vengeance-visual/1" ||
+            r.TryGetProperty("readerProfile",out _) || r.TryGetProperty("sourceReaderTrial",out _))))
+            throw new InvalidOperationException("VENGEANCE_READY_BINDING_MISMATCH");
         bool hasDev=r.TryGetProperty("devastationLayout",out var dev);
         if(hasDev!=(panel==Panel.Devastation) || (hasDev && (dev.ValueKind!=JsonValueKind.String || dev.GetString()!="flameshaper-visual/1" ||
             r.TryGetProperty("readerProfile",out _) || r.TryGetProperty("sourceReaderTrial",out _))))
