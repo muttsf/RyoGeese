@@ -6,7 +6,7 @@ def about(root):
     from release_info import read_release
     release=read_release()
     messagebox.showinfo('RyoGeese 使用说明',
-        f'RyoGeese {release.version}\n\n'
+        f'RyoGeese {release.version}\nNVIDIA CUDA · AMD DirectML（待实卡验证）\n\n'
         'SIMC 导入\n'
         '核对当前角色、天赋和已穿装备，匹配内置方案。\n'
         '不会执行导出中的自定义循环。唤魔师木桩测试可在本机计算个人基准。\n\n'

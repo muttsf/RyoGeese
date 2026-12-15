@@ -19,24 +19,29 @@ internal sealed unsafe class Ocr:IDisposable
         Cuda.LoadModelLibraries();
         this.kernels=kernels;vocabulary=assets.GetProperty("vocabulary").EnumerateArray().Select(x=>x.GetString()!).ToArray();
         inputName=assets.GetProperty("inputName").GetString()!;outputName=assets.GetProperty("outputName").GetString()!;
-        info=new OrtMemoryInfo("Cuda",OrtAllocatorType.DeviceAllocator,device,OrtMemType.Default);
+        // Host preprocessing also supplies the CPU input and output bindings for DirectML.
+        info=GraphicsBackend.Host ? new OrtMemoryInfo("Cpu",OrtAllocatorType.ArenaAllocator,0,OrtMemType.Default)
+                                  : new OrtMemoryInfo("Cuda",OrtAllocatorType.DeviceAllocator,device,OrtMemType.Default);
         using var opts=new SessionOptions{IntraOpNumThreads=1,InterOpNumThreads=1,GraphOptimizationLevel=GraphOptimizationLevel.ORT_ENABLE_ALL,LogSeverityLevel=OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR};
         opts.AddSessionConfigEntry("session.intra_op.allow_spinning","0");opts.AddSessionConfigEntry("session.inter_op.allow_spinning","0");
-        // ONNX's small shape/control nodes run on CPU. Image operators must stay on CUDA;
-        // offline profiling below audits node type and transferred byte counts explicitly.
         tracing=Environment.GetEnvironmentVariable("DASH_OFFLINE_ORT_TRACE")=="1";
         if(tracing){opts.ProfileOutputPathPrefix=Path.Combine(profileRoot,"ort_gpu");opts.EnableProfiling=true;}
-        // This is an on-demand GPU arena cap, not reserved CPU RAM. Leave room
-        // for changing batch shapes and reuse coalescible arena chunks.
-        using var cuda=new OrtCUDAProviderOptions();cuda.UpdateOptions(new Dictionary<string,string>{{"device_id",device.ToString()},{"gpu_mem_limit","2147483648"},{"arena_extend_strategy","kNextPowerOfTwo"},{"cudnn_conv_algo_search","HEURISTIC"},{"cudnn_conv_use_max_workspace","0"},{"use_tf32","0"}});
-        opts.AppendExecutionProvider_CUDA(cuda);
+        if(GraphicsBackend.DirectML) {
+            opts.ExecutionMode=ExecutionMode.ORT_SEQUENTIAL;
+            opts.EnableMemoryPattern=false;
+            opts.AppendExecutionProvider_DML(device);
+        } else {
+            // The arena cap is not a reservation or a limit on total process memory.
+            using var cuda=new OrtCUDAProviderOptions();cuda.UpdateOptions(new Dictionary<string,string>{{"device_id",device.ToString()},{"gpu_mem_limit","2147483648"},{"arena_extend_strategy","kNextPowerOfTwo"},{"cudnn_conv_algo_search","HEURISTIC"},{"cudnn_conv_use_max_workspace","0"},{"use_tf32","0"}});
+            opts.AppendExecutionProvider_CUDA(cuda);
+        }
         var model=assets.GetProperty("model");
         string file=PackagePaths.FileIn(PackagePaths.Reader,model.GetProperty("path").GetString()!);
         var hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file))).ToLowerInvariant();
         if(hash!=model.GetProperty("SHA256").GetString())throw new InvalidOperationException("MODEL_BYTES_CHANGED");
         session=new InferenceSession(file,opts);
     }
-    // Warm CUDA/cuDNN before the capture clock starts. This synthetic GPU tensor
+    // Warm the selected provider before capture starts. This synthetic tensor
     // is never decoded or published as a game fact.
     internal double Warm() {
         var start=Stopwatch.GetTimestamp();input.Zero();
@@ -69,7 +74,7 @@ internal sealed unsafe class Ocr:IDisposable
             }
             specs.Upload(values.ToArray());
             kernels.Run("normalize",batch.Length*3*48*width,Cuda.Ptr(images.Pointer),Cuda.Ptr(specs.Pointer),(ulong)batch.Length,(ulong)width,Cuda.Ptr(input.Pointer));
-            Cuda.Check(Cuda.cudaDeviceSynchronize());
+            if(!GraphicsBackend.Host)Cuda.Check(Cuda.cudaDeviceSynchronize());
             using var tensor=OrtValue.CreateTensorValueWithData(info,TensorElementType.Float,new long[]{batch.Length,3,48,width},input.Pointer,batch.Length*3L*48*width*4);
             using var binding=session.CreateIoBinding();binding.BindInput(inputName,tensor);binding.BindOutputToDevice(outputName,info);
             using var run=new RunOptions();
@@ -78,14 +83,14 @@ internal sealed unsafe class Ocr:IDisposable
             using var output=binding.GetOutputValues();
             var pred=output.Single();var shape=pred.GetTensorTypeAndShape().Shape;
             if(shape.Length!=3||shape[0]!=batch.Length||shape[2]!=vocabulary.Length)throw new InvalidOperationException("OCR_OUTPUT_SHAPE");
-            // This fixed statement takes the address of GPU memory; it does not dereference or copy the pixels/predictions.
+            // Output is bound to host memory for CPU/DirectML, or to device memory for CUDA.
             fixed(float* pointer=pred.GetTensorMutableDataAsSpan<float>())
                 kernels.Run("ctc",batch.Length,(ulong)pointer,(ulong)batch.Length,(ulong)shape[1],(ulong)shape[2],Cuda.Ptr(ids.Pointer),Cuda.Ptr(scores.Pointer),Cuda.Ptr(lengths.Pointer));
             var tokenIds=ids.Metadata<int>(batch.Length*64);var confidence=scores.Metadata<float>(batch.Length);var count=lengths.Metadata<int>(batch.Length);
             for(int b=0;b<batch.Length;b++) {
                 if(count[b]<0||count[b]>64)throw new InvalidOperationException("CTC_TOKEN_BOUND");
                 string text=string.Concat(tokenIds.Skip(b*64).Take(count[b]).Select(i=>vocabulary[i]));
-                results[byMode?batch[b].mode:batch[b].cell]=new(text,confidence[b],"GPU_ONNX_CTC");
+                results[byMode?batch[b].mode:batch[b].cell]=new(text,confidence[b],GraphicsBackend.Host ? GraphicsBackend.Name+"_ONNX_CTC" : "GPU_ONNX_CTC");
             }
         }
         return results;

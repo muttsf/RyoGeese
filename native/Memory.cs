@@ -13,6 +13,7 @@ internal static class Memory
     internal static object Snapshot(string phase) {
         Counters c=new(){cb=(uint)Marshal.SizeOf<Counters>()};
         if(!GetProcessMemoryInfo(GetCurrentProcess(),ref c,c.cb))throw new System.ComponentModel.Win32Exception();
+        if(GraphicsBackend.Host)return new{phase,workingSetBytes=(ulong)c.workingSet,privateWorkingSetBytes=(ulong)c.privateWorkingSet,privateCommitBytes=(ulong)c.privateCommit,sharedCommitBytes=c.sharedCommit,backend=GraphicsBackend.Name};
         Cuda.Check(Cuda.cudaMemGetInfo(out nuint free,out nuint total));
         return new{phase,workingSetBytes=(ulong)c.workingSet,privateWorkingSetBytes=(ulong)c.privateWorkingSet,privateCommitBytes=(ulong)c.privateCommit,sharedCommitBytes=c.sharedCommit,gpuFreeBytes=(ulong)free,gpuTotalBytes=(ulong)total};
     }

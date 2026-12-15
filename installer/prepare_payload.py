@@ -82,7 +82,7 @@ def prepare(dependencies,output,build_id=None):
             if path.is_file():
                 entry=pin(path);entry['SHA256']=entry.pop('sha256');runtime.append(entry)
     save(output/'visual_runtime/runtime_lock.json',{'schema':'ryogeese-package-runtime/1','candidateRoot':'.','files':runtime,
-         'externalPrerequisites':['Windows WGC and system APIs','NVIDIA display driver','Microsoft Visual C++ x64 runtime']})
+         'externalPrerequisites':['Windows WGC and system APIs','NVIDIA CUDA or AMD DirectX 12 display driver','Microsoft Visual C++ x64 runtime']})
     sources=[path for path in sorted(output.rglob('*')) if path.is_file() and
              path.relative_to(output).parts[0] not in {'runtime','reader'} and
              path.name not in {'01-本候选来源锁.json','payload_manifest.json'}]

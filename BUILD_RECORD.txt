@@ -87,3 +87,22 @@ The Vengeance candidate passed a single-target dummy test with Annihilator.
 The reader confirmed 116 Fury twice using multiple views of each sampled frame.
 Affliction and Destruction still require in-game testing.
 All eight specializations can show a slot 13 reminder in the standard recommendation window.
+
+0.1.0-beta.9, 2026-12-15
+Windows x64 安装包同时包含 CUDA 和 DirectML。NVIDIA 显卡优先使用 CUDA，
+只有 AMD 显卡时自动选择 DirectML。AMD 理论兼容，待实卡验证。
+两套运行库的摘要统一记录在 DEPENDENCIES.json。运行“显卡自检.cmd”可离线检查显卡、
+纹理复制和模型预热。开发期间在 RTX 5080 上对照八个专精的离线样本。
+此前复仇湮灭者单目标木桩测试通过，痛苦和毁灭术士仍待游戏内实测。
+采样间隔继续为 500 毫秒。插件沿用 Dash 1.52-DHT-dev.28 的原始独立压缩包。
+
+One Windows x64 installer includes CUDA and DirectML. NVIDIA GPUs take priority
+through CUDA. AMD-only systems select DirectML. Radeon compatibility is
+theoretical pending tests on AMD hardware. DEPENDENCIES.json pins both runtimes.
+The DirectML packages are Microsoft.ML.OnnxRuntime.DirectML 1.23.0 and
+Microsoft.AI.DirectML 1.15.4. Run 显卡自检.cmd for offline adapter, texture
+transfer and model warm-up checks. Development tests compared offline samples
+for eight specializations on an RTX 5080. Annihilator Vengeance previously
+passed a single-target dummy test. Affliction and Destruction still need in-game
+testing. Sampling remains at 500 ms. The separate RyoGeese-Dash-dev28.zip
+archive is the same Dash 1.52-DHT-dev.28 release distributed with beta.8.

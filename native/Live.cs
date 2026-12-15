@@ -17,11 +17,11 @@ internal static class Live
         void Clear(string reason) => EmitRun(new{kind="clear",session,seq=NextSeq(),revision=control.Revision,reason,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
         try {
             EmitRun(new{kind="initializing",session,qpcTicks=started,qpcFrequency=Stopwatch.Frequency,systemMemoryHardGate=false});
-            using var assets=SessionAssets.Load(root,binding,out var actualAssetBytes);Cuda.InitializeLoader();
+            using var assets=SessionAssets.Load(root,binding,out var actualAssetBytes);
             var samples=new FailureSamples(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ready))!,"failure_samples"),assets.RootElement);
             bridge=new TextureBridge();kernels=new KernelModule(Path.Combine(root,"gpu","dash.cu"));
-            if(panel!=Panel.Standard)havocReader=new HavocReader(assets.RootElement,kernels,bridge.CudaDevice,root,panel);
-            else reader=new Reader(assets.RootElement,kernels,bridge.CudaDevice,Path.Combine(root,"证据"),binding?.Profile,binding,actualAssetBytes);
+            if(panel!=Panel.Standard)havocReader=new HavocReader(assets.RootElement,kernels,bridge.DeviceIndex,root,panel);
+            else reader=new Reader(assets.RootElement,kernels,bridge.DeviceIndex,Path.Combine(root,"证据"),binding?.Profile,binding,actualAssetBytes);
             EmitRun(new{kind="initializing",session,phase="GPU_MODEL_WARMING",qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
             double warmMs=havocReader?.Warm()??reader!.Warm();
             EmitRun(new{kind="initializing",session,phase="GPU_MODEL_READY",warmMs,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
@@ -49,7 +49,7 @@ internal static class Live
             EmitRun(new{kind="initializing",session,phase="GAME_WINDOW_READY",window=(long)gameWindow,gamePid,
                 waitedForRestore=waitingReported,qpcTicks=Stopwatch.GetTimestamp(),qpcFrequency=Stopwatch.Frequency});
             capture=new Capture(bridge,gameWindow);started=Stopwatch.GetTimestamp();
-            Emit(new{kind="capture_started",session,qpcTicks=started,qpcFrequency=Stopwatch.Frequency,pid=Environment.ProcessId,window=(long)capture.Window,intervalMs=interval,seconds,adapter=bridge.AdapterName,ageFilterEnabled=false,overrunPolicy="FINISH_CURRENT_THEN_NEXT",durationStarts="BEGIN_RECOMMENDATIONS",setupWaitSeconds=RunBudget.SetupWaitSeconds});
+            Emit(new{kind="capture_started",session,qpcTicks=started,qpcFrequency=Stopwatch.Frequency,pid=Environment.ProcessId,window=(long)capture.Window,intervalMs=interval,seconds,adapter=bridge.AdapterName,backend=GraphicsBackend.Name,hostImageDownload=GraphicsBackend.Host,ageFilterEnabled=false,overrunPolicy="FINISH_CURRENT_THEN_NEXT",durationStarts="BEGIN_RECOMMENDATIONS",setupWaitSeconds=RunBudget.SetupWaitSeconds});
             var budget=new RunBudget(started,seconds);
             Geometry? globalGeometry=null;long ordinal=0,next=started,round=0,overruns=0;double lastMemoryAt=-10;object? mem=null;
             while(!control.Stop.IsSet) {
