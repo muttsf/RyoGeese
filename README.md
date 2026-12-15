@@ -6,11 +6,13 @@
 
 由手电加鞭制作的免费开源早期测试版。通过视觉识别读取独立的 Dash 插件显示的信息，在本机给出技能推荐。做这个工具的初衷很简单，我觉得魔兽世界自带的技能推荐还不够好用，希望大家都能轻松上手。个人认为尤其适合打团本，想把爆发留给某个阶段或目标时，点一下“暂缓爆发”就行。
 
-本版新增**增辉唤魔师实战提醒**和**湮灭唤魔师单体推荐**。增辉用三个格子提醒黑檀之力、火焰吐息和地壳激变的时机。湮灭、浩劫恶魔猎手、暗牧（虚空编织者）和恶魔术（恶魔使徒）在单目标战斗中显示建议的技能和按键。
+本版新增**复仇恶魔猎手、痛苦术士和毁灭术士**单目标推荐。复仇已通过单目标木桩测试。**痛苦和毁灭开放试用，仍待游戏内实测。** 八个专精的常规推荐窗口都支持上栏主动饰品提示。
 
-**[下载软件](https://github.com/muttsf/RyoGeese/releases) · [公开版配套插件](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.7/RyoGeese-Dash-dev24.zip) · [反馈问题](https://github.com/muttsf/RyoGeese/issues)**
+增辉用三个格子提醒黑檀之力、火焰吐息和地壳激变的时机。湮灭、浩劫恶魔猎手、暗牧（虚空编织者）和恶魔术（恶魔使徒）继续提供单目标技能和按键推荐。
 
-当前公开测试版 **0.1.0-beta.7**，配套 **Dash 1.48-AUG-dev.24**。增辉、湮灭和浩劫支持正式服 **12.1.7** 的角色导出，暗牧和恶魔术支持 **12.1.5、12.1.7** 的已适配导出。
+**[下载软件](https://github.com/muttsf/RyoGeese/releases) · [公开版配套插件](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.8/RyoGeese-Dash-dev28.zip) · [反馈问题](https://github.com/muttsf/RyoGeese/issues)**
+
+当前公开测试版 **0.1.0-beta.8**，配套 **Dash 1.52-DHT-dev.28**。复仇、痛苦、毁灭、增辉、湮灭和浩劫支持正式服 **12.1.7** 的完整角色导出。暗牧和恶魔术继续支持 **12.1.5、12.1.7** 的已适配导出。
 
 喜欢这个项目的话，欢迎点个 **Star**，也欢迎通过 Issues 和 PR 一起改进。
 
@@ -37,7 +39,7 @@
 第一次使用，需要分别安装**桌面软件**和**游戏插件**。
 
 1. 打开[软件下载页](https://github.com/muttsf/RyoGeese/releases)，在附件 **Assets** 中下载名称以 **`x64-Setup.exe`** 结尾的安装包，运行并完成安装。普通用户不需要下载源码 ZIP。
-2. 下载配套的 **`RyoGeese-Dash-dev24.zip`**。退出游戏，将压缩包中的 `MindBlastBox01` 文件夹放进正式服 `_retail_/Interface/AddOns/`。从旧版升级时请一起更新插件，旧版缺少唤魔师面板或相应的计时信息。
+2. 下载配套的 **`RyoGeese-Dash-dev28.zip`**。退出游戏，将压缩包中的 `MindBlastBox01` 文件夹放进正式服 `_retail_/Interface/AddOns/`。升级时请一起更新插件，以便读取新专精和饰品状态。复仇需要 dev28 区分存活脱战和死亡。
 3. 进入游戏并启用 Dash，确认整个插件面板可见。打开 RyoGeese，也可以双击软件安装目录中的 **`点我启动.exe`**。
 
 桌面软件和游戏插件分别安装、更新。当前软件测试版**未作数字签名**。请从本项目发布页下载，页面同时提供源码和 `SHA256SUMS.txt` 校验文件。
@@ -45,6 +47,20 @@
 ## 第一次使用
 
 先在游戏里用 [SimulationCraft 插件](https://github.com/simulationcraft/simc-addon) 输入 `/simc`，复制当前角色的完整导出，再从 RyoGeese 主页面顶部的下拉菜单选择专精。
+
+### 复仇、痛苦和毁灭
+
+在游戏和 RyoGeese 中选好同一专精，点击“导入 SIMC”，粘贴完整导出。需要时可先点“复制推荐天赋”，在游戏中应用天赋后重新导出 `/simc`。填写常用技能按键，保持 Dash 面板完整可见，点击“定位并开始推荐”。
+
+| 专精 | 支持的英雄天赋 | 建议先看什么 |
+| --- | --- | --- |
+| 复仇 | 湮灭者、奥达奇收割者 | 接怪前优先提示献祭光环。湮灭者会看怒气、残片和虚空陨落，合适时可提前打幽魂炸弹。 |
+| 痛苦 | 灵魂收割者、地狱召唤者 | 先用单目标木桩检查持续伤害刷新和灵魂碎片消耗。 |
+| 毁灭 | 地狱召唤者、恶魔使徒 | 先用单目标木桩检查技能替换和灵魂碎片消耗。 |
+
+**复仇**可点“复制尖刺宏”，在游戏中创建宏并放到破裂的按键位置。暂缓爆发会保留烈火烙印和常规变身，免费变身仍可提示。邪能毁灭由玩家掌握。本次木桩测试使用湮灭者，团本承伤和换坦时机还需实际战斗验证。
+
+**痛苦和毁灭**分别保存导出和按键。同一行的替换技能共用一个按键。先结束当前推荐，再切换专精。
 
 ### 唤魔师
 
@@ -88,6 +104,8 @@
 
 ## 推荐小窗
 
+**主动饰品**放在上栏（13 号位）。战斗中有可攻击目标，且 Dash 确认饰品可用时，常规推荐窗口会在技能图标旁显示“主动”。右键技能图标可复制 `/use 13` 宏。使用时机由你决定，暂缓爆发时提示会隐藏。
+
 - **技能名称与按键**显示当前收到的建议。未填写按键时，暗牧和恶魔术会显示“鼠标点击”，浩劫在极简模式下会显示技能名。
 - 点击**暂缓爆发**或**恢复爆发**切换爆发推荐，右上角会显示当前状态。
 - 点击**极简**切换为主要显示按键的小窗。双击小窗或按 `Esc` 返回标准模式。
@@ -104,7 +122,7 @@
 
 本项目不附带游戏技能图片和网络音效。没有图标包时，技能名称与按键仍可正常使用，图标位置留空。
 
-如果你已有符合规则的图标包，在主页面点击 **“导入图标包”**，选择 ZIP 文件即可，**无需解压或逐个设置**。在浩劫或唤魔师页面时先点击“返回职业选择”。更新时重新导入新包。
+如果你已有符合规则的图标包，在主页面点击 **“导入图标包”**，选择 ZIP 文件即可，**无需解压或逐个设置**。当前在专精设置页时，先点击“返回职业选择”。更新时重新导入新包。
 
 一个包可以包含多个专精的图标。图标包制作规则见 [ICON_IMPORT.txt](ICON_IMPORT.txt)。
 
@@ -112,7 +130,7 @@
 
 | 项目 | 当前范围 |
 | --- | --- |
-| 游戏 | 正式服 90 级角色。增辉、湮灭和浩劫支持 **12.1.7**，暗牧和恶魔术支持 **12.1.5 或 12.1.7**。具体天赋由导入检查确定。 |
+| 游戏 | 正式服 90 级角色。复仇、痛苦、毁灭、增辉、湮灭和浩劫支持 **12.1.7**，暗牧和恶魔术支持 **12.1.5 或 12.1.7**。具体天赋由导入检查确定。 |
 | 系统与显卡实测 | **Windows 11 + NVIDIA RTX 5080**。 |
 | 其他 NVIDIA 显卡 | **RTX 30 系及以上为理论兼容目标**，没有逐型号实机验证。 |
 | AMD | AMD CPU 可以使用；**AMD 显卡暂不支持**。 |
@@ -141,6 +159,7 @@
 <details>
 <summary>查看本机数据保存位置</summary>
 
+- 复仇、痛苦和毁灭的 SIMC 与按键分别保存在 `%LOCALAPPDATA%\RyoGeese` 下的 `vengeance`、`affliction` 和 `destruction` 文件夹内。各文件名为 `setup.json`。
 - 浩劫的 SIMC 与按键保存在 `%LOCALAPPDATA%\RyoGeese\havoc\setup.json`。
 - 暗牧和恶魔术的 SIMC 与按键保存在 `%LOCALAPPDATA%\AiHekili\startup\source_trial\`。
 - 报错与推荐日志保存在 `%LOCALAPPDATA%\RyoGeese\logs`。
@@ -167,13 +186,17 @@
 
 [返回中文 / Back to Chinese](#ryogeese)
 
-RyoGeese is a free, open-source desktop tool by **手电加鞭**. It reads the separate Dash addon on screen and shows the recommended ability and keybind. This release adds **Augmentation Evoker reminders** for Ebon Might, Fire Breath, and Upheaval. It also adds **single-target Devastation Evoker recommendations** alongside Havoc Demon Hunter, Voidweaver Shadow Priest, and Diabolist Demonology Warlock.
+RyoGeese is a free, open-source desktop tool by **手电加鞭**. It reads the separate Dash addon on screen and shows the recommended ability and keybind.
+
+This release adds single-target recommendations for **Vengeance Demon Hunter, Affliction Warlock, and Destruction Warlock**. Vengeance passed a single-target dummy test. **Affliction and Destruction are available for testing and still need in-game verification.** All eight specializations support the on-use trinket reminder in the standard recommendation window.
+
+Augmentation Evoker keeps its three reminders for Ebon Might, Fire Breath, and Upheaval. Devastation Evoker, Havoc Demon Hunter, Voidweaver Shadow Priest, and Diabolist Demonology Warlock continue to offer single-target recommendations.
 
 Use Hold Burst to save major cooldowns for a particular raid phase or target.
 
-**[Download desktop app](https://github.com/muttsf/RyoGeese/releases) · [Public release addon](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.7/RyoGeese-Dash-dev24.zip) · [Report an issue](https://github.com/muttsf/RyoGeese/issues)**
+**[Download desktop app](https://github.com/muttsf/RyoGeese/releases) · [Public release addon](https://github.com/muttsf/RyoGeese/releases/download/v0.1.0-beta.8/RyoGeese-Dash-dev28.zip) · [Report an issue](https://github.com/muttsf/RyoGeese/issues)**
 
-Public beta **0.1.0-beta.7** pairs with **Dash 1.48-AUG-dev.24**. Both Evoker specializations listed above and Havoc support retail **12.1.7** exports. Shadow and Demonology support compatible exports from **12.1.5 and 12.1.7**.
+Public beta **0.1.0-beta.8** pairs with **Dash 1.52-DHT-dev.28**. Vengeance, Affliction, Destruction, Augmentation, Devastation, and Havoc support full retail **12.1.7** exports. Shadow and Demonology support compatible exports from **12.1.5 and 12.1.7**.
 
 If you like this project, please consider giving it a **Star**. Issues and pull requests are welcome.
 
@@ -200,7 +223,7 @@ When reporting a problem, include your talent setup, the approximate time, and t
 First-time users need to install both the **desktop app** and the **game addon** separately.
 
 1. Open the [download page](https://github.com/muttsf/RyoGeese/releases). Under **Assets**, download the installer whose name ends in **`x64-Setup.exe`**, run it, and finish installation. Players do not need the source ZIP.
-2. Download **`RyoGeese-Dash-dev24.zip`**. Exit the game and extract the `MindBlastBox01` folder into `_retail_/Interface/AddOns/`. If you are upgrading, update the addon as well to get the Evoker panels and their timing information.
+2. Download **`RyoGeese-Dash-dev28.zip`**. Exit the game and extract the `MindBlastBox01` folder into `_retail_/Interface/AddOns/`. Update Dash alongside the app for the new panels and trinket status. Vengeance needs dev28 to distinguish an out-of-combat player from a dead player.
 3. Launch the game, enable Dash, and keep its entire panel visible. Open RyoGeese, or double-click **`点我启动.exe`** in the application's installation folder.
 
 The app and addon are installed and updated separately. This test release is **not digitally signed**. Download it from this project's release page, which also provides the corresponding source and `SHA256SUMS.txt`.
@@ -208,6 +231,20 @@ The app and addon are installed and updated separately. This test release is **n
 ### First-time setup
 
 In the game, enter `/simc` using the [SimulationCraft addon](https://github.com/simulationcraft/simc-addon) and copy your character’s full export. Select your specialization from the dropdown at the top of the main RyoGeese window. The button names below match the Chinese interface.
+
+#### Vengeance, Affliction, and Destruction
+
+Choose the same specialization in the game and RyoGeese. Click “导入 SIMC” and paste the full export. To try a suggested build, use “复制推荐天赋”, apply it in the game, and export `/simc` again. Set your ability keys, keep the entire Dash panel visible, and click “定位并开始推荐”.
+
+| Specialization | Hero talents | What to check first |
+| --- | --- | --- |
+| Vengeance | Annihilator, Aldrachi Reaver | The opening recommendation prioritizes Immolation Aura before the pull. Annihilator can recommend Spirit Bomb before reaching the fragment cap based on Fury, fragments, and Voidfall. |
+| Affliction | Soul Harvester, Hellcaller | Check damage-over-time refreshes and Soul Shard spending on a single dummy. |
+| Destruction | Hellcaller, Diabolist | Check ability replacements and Soul Shard spending on a single dummy. |
+
+**Vengeance** offers a Demon Spikes macro through “复制尖刺宏”. Create the macro in the game and put it on your Fracture key. Hold Burst saves Fiery Brand and regular Metamorphosis. Free Metamorphosis can still appear. You decide when to use Fel Devastation. The dummy test used Annihilator. Raid mitigation and tank swaps still need live testing.
+
+**Affliction and Destruction** save separate exports and keybinds. Replacements on the same row share a key. End the active session before switching specializations.
 
 #### Evoker
 
@@ -251,6 +288,8 @@ The app stores SIMC exports and keybinds separately for each specialization. Cho
 
 ### Recommendation window
 
+Equip your **on-use trinket** in the upper slot (13). When you have an attackable target in combat and Dash confirms the trinket is ready, “主动” appears next to the ability icon in the standard window. Right-click the icon to copy the `/use 13` macro. You choose when to use it. Hold Burst hides this reminder.
+
 - The window displays the recommended **ability and keybind**. With a blank keybind, Shadow and Demonology show “鼠标点击” (“Mouse click”). Havoc shows the ability name in minimal mode.
 - Click **“暂缓爆发”** (Hold Burst) or **“恢复爆发”** (Resume Burst) to change burst recommendations. The current state appears in the upper right.
 - Click **“极简”** for a smaller window that focuses on the keybind. Double-click it or press `Esc` to return to the standard view.
@@ -267,7 +306,7 @@ Demonology displays 「只读一发」 (cast once) for Infernal Bolt at two shar
 
 The project does not bundle game ability images or internet audio clips. Without an icon pack, ability names and keybinds still work, while the icon area stays blank.
 
-If you have a compatible icon pack, click **“导入图标包”** on the main page and select the ZIP. From the Havoc or Evoker page, first click “返回职业选择”. **No extraction or individual icon setup is required.** Import the new pack again when updating it.
+If you have a compatible icon pack, click **“导入图标包”** on the main page and select the ZIP. From a specialization setup page, first click “返回职业选择”. **No extraction or individual icon setup is required.** Import the new pack again when updating it.
 
 A pack may contain icons for multiple specializations. See [ICON_IMPORT.txt](ICON_IMPORT.txt) for the pack format in Chinese.
 
@@ -275,7 +314,7 @@ A pack may contain icons for multiple specializations. See [ICON_IMPORT.txt](ICO
 
 | Item | Current scope |
 | --- | --- |
-| Game | Level 90 on retail. Augmentation, Devastation, and Havoc support **12.1.7**. Shadow and Demonology support **12.1.5 or 12.1.7**. The import check determines talent support. |
+| Game | Level 90 on retail. Vengeance, Affliction, Destruction, Augmentation, Devastation, and Havoc support **12.1.7**. Shadow and Demonology support **12.1.5 or 12.1.7**. The import check determines talent support. |
 | Tested system and GPU | **Windows 11 + NVIDIA RTX 5080**. |
 | Other NVIDIA GPUs | **RTX 30 series and newer are theoretical compatibility targets**, without testing on every model. |
 | AMD | AMD CPUs can be used. **AMD GPUs are not currently supported.** |
@@ -302,6 +341,7 @@ Logs are rotated, and old closed log files are cleaned up with a target of appro
 <details>
 <summary>Local data locations</summary>
 
+- Vengeance, Affliction, and Destruction each store `setup.json` in their own `vengeance`, `affliction`, or `destruction` subfolder under `%LOCALAPPDATA%\RyoGeese`.
 - Havoc stores its SIMC export and keybinds in `%LOCALAPPDATA%\RyoGeese\havoc\setup.json`.
 - Shadow and Demonology store their SIMC exports and keybinds in `%LOCALAPPDATA%\AiHekili\startup\source_trial\`.
 - Error and recommendation logs are in `%LOCALAPPDATA%\RyoGeese\logs`.

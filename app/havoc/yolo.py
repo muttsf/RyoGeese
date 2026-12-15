@@ -236,7 +236,7 @@ class Yolo:
                 override = "felblade"
             elif self.manual_meta:
                 override = "metamorphosis"
-            return self.status, override, events
+            return ("●" if self.active else "○"), override, events
 
     def close(self):
         self.stopping.set()

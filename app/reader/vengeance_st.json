@@ -1,0 +1,527 @@
+{
+  "schema": "vengeance-visual/1",
+  "spec": 581,
+  "version": 1217,
+  "cells": [
+    {
+      "key": "spec",
+      "rect": [
+        165,
+        2,
+        44,
+        21
+      ],
+      "kind": "identity"
+    },
+    {
+      "key": "version",
+      "rect": [
+        513,
+        2,
+        51,
+        21
+      ],
+      "kind": "identity"
+    },
+    {
+      "key": "zero_reference",
+      "rect": [
+        302,
+        2,
+        31,
+        21
+      ],
+      "kind": "reference"
+    },
+    {
+      "key": "fracture.available",
+      "rect": [
+        80,
+        56,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "fracture.cooldown",
+      "rect": [
+        112,
+        56,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "soul_cleave.available",
+      "rect": [
+        80,
+        85,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "soul_cleave.cooldown",
+      "rect": [
+        112,
+        85,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "spirit_bomb.available",
+      "rect": [
+        80,
+        114,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "spirit_bomb.cooldown",
+      "rect": [
+        112,
+        114,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "fiery_brand.available",
+      "rect": [
+        80,
+        143,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "fiery_brand.cooldown",
+      "rect": [
+        112,
+        143,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "metamorphosis.available",
+      "rect": [
+        80,
+        172,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "metamorphosis.cooldown",
+      "rect": [
+        112,
+        172,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "immolation_aura.available",
+      "rect": [
+        80,
+        201,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "immolation_aura.cooldown",
+      "rect": [
+        112,
+        201,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "sigil_of_flame.available",
+      "rect": [
+        80,
+        230,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "sigil_of_flame.cooldown",
+      "rect": [
+        112,
+        230,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "sigil_of_spite.available",
+      "rect": [
+        80,
+        259,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "sigil_of_spite.cooldown",
+      "rect": [
+        112,
+        259,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "soul_carver.available",
+      "rect": [
+        234,
+        56,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "soul_carver.cooldown",
+      "rect": [
+        266,
+        56,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "felblade.available",
+      "rect": [
+        234,
+        85,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "felblade.cooldown",
+      "rect": [
+        266,
+        85,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "reavers_glaive.available",
+      "rect": [
+        234,
+        114,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "reavers_glaive.cooldown",
+      "rect": [
+        266,
+        114,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "throw_glaive.available",
+      "rect": [
+        234,
+        143,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "throw_glaive.cooldown",
+      "rect": [
+        266,
+        143,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "fracture.charges",
+      "rect": [
+        234,
+        172,
+        29,
+        24
+      ],
+      "kind": "charges"
+    },
+    {
+      "key": "fracture.recharge",
+      "rect": [
+        266,
+        172,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "fiery_brand.charges",
+      "rect": [
+        234,
+        201,
+        29,
+        24
+      ],
+      "kind": "charges"
+    },
+    {
+      "key": "fiery_brand.recharge",
+      "rect": [
+        266,
+        201,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "immolation_aura.charges",
+      "rect": [
+        234,
+        230,
+        29,
+        24
+      ],
+      "kind": "charges"
+    },
+    {
+      "key": "immolation_aura.recharge",
+      "rect": [
+        266,
+        230,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "target.attackable",
+      "rect": [
+        392,
+        56,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "fury",
+      "rect": [
+        392,
+        85,
+        46,
+        24
+      ],
+      "kind": "number"
+    },
+    {
+      "key": "soul_fragments",
+      "rect": [
+        392,
+        114,
+        46,
+        24
+      ],
+      "kind": "stacks"
+    },
+    {
+      "key": "soul_fragments.aura",
+      "rect": [
+        392,
+        143,
+        46,
+        24
+      ],
+      "kind": "stacks"
+    },
+    {
+      "key": "gcd.max",
+      "rect": [
+        392,
+        172,
+        46,
+        24
+      ],
+      "kind": "ms"
+    },
+    {
+      "key": "gcd.remains",
+      "rect": [
+        392,
+        201,
+        46,
+        24
+      ],
+      "kind": "ms"
+    },
+    {
+      "key": "buff.metamorphosis.remains",
+      "rect": [
+        392,
+        230,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "buff.untethered_rage.remains",
+      "rect": [
+        392,
+        259,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "dot.fiery_brand.remains",
+      "rect": [
+        523,
+        56,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "buff.fiery_brand.remains",
+      "rect": [
+        523,
+        85,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "buff.voidfall_building.stack",
+      "rect": [
+        523,
+        114,
+        46,
+        24
+      ],
+      "kind": "stacks"
+    },
+    {
+      "key": "buff.voidfall_spending.stack",
+      "rect": [
+        523,
+        143,
+        46,
+        24
+      ],
+      "kind": "stacks"
+    },
+    {
+      "key": "buff.reavers_glaive.up",
+      "rect": [
+        523,
+        172,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "buff.rending_strike.up",
+      "rect": [
+        523,
+        201,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "buff.glaive_flurry.up",
+      "rect": [
+        523,
+        230,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "buff.seething_anger.stack",
+      "rect": [
+        523,
+        259,
+        46,
+        24
+      ],
+      "kind": "stacks"
+    },
+    {
+      "key": "player.channeling",
+      "rect": [
+        234,
+        259,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "metamorphosis.cooling",
+      "rect": [
+        266,
+        259,
+        41,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "player.input_context",
+      "rect": [
+        356,
+        0,
+        44,
+        26
+      ],
+      "kind": "number"
+    }
+  ]
+}

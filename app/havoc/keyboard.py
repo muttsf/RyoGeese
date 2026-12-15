@@ -22,7 +22,7 @@ def binding(text):
     match = re.fullmatch(r"(?:NUMPAD|NUM)([0-9])", key)
     if match:
         return 0x60 + int(match[1])
-    raise ValueError("支持字母、数字、1 左边的键、F1–F12 和 Num0–Num9；小键盘 + 用于开关。")
+    raise ValueError("支持字母、数字、1 左边的键、F1–F12 和 Num0–Num9。")
 
 
 def bindings(keys, labels=None):
@@ -36,7 +36,7 @@ def bindings(keys, labels=None):
         if vk is None:
             continue
         if vk in used:
-            raise ValueError(f"YOLO 技能键重复 · {key}")
+            raise ValueError(f"技能键重复 · {key}")
         used.add(vk)
         result[skill] = vk
     return result

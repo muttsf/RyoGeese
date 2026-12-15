@@ -10,7 +10,7 @@ internal sealed record EffectPresenceFailure(string field,double?[] icon,double?
     string rawText,bool truncated,double? confidence,double iconPresentMinimum,double iconAbsentMaximum,double nameAbsentMaximum,double ocrMinimum);
 internal sealed record ReaderFailureEvidence(string schema,SourceIdFailure[] sourceIds,EffectPresenceFailure[] effects);
 internal record ReadResult(Fact[] facts,Geometry geometry,string[] faults,double milliseconds,RetryTrace[]? retries=null,
-    ReaderFailureEvidence? failureEvidence=null, TimingRead? timing=null);
+    ReaderFailureEvidence? failureEvidence=null, TimingRead? timing=null, bool trinket13Ready=false);
 internal sealed record TimingRead(string schema,string? meleeHaste,string? spellHaste,string? seconds);
 internal sealed partial class Reader:IDisposable
 {
@@ -303,7 +303,25 @@ internal sealed partial class Reader:IDisposable
                 timing=new("dash-timing/1",DecimalCell("timing_melee"),DecimalCell("timing_spell"),DecimalCell("timing_seconds"));
             }
         }
-        return new(facts.ToArray(),geometry,global.ToArray(),timer.Elapsed.TotalMilliseconds,traces.ToArray(),failureEvidence,timing);
+        bool ready=global.Count==0 && ReadTrinket13(image,w,h,geometry,kernels,ocr,jobs,band,scratch,images,metadata);
+        return new(facts.ToArray(),geometry,global.ToArray(),timer.Elapsed.TotalMilliseconds,traces.ToArray(),failureEvidence,timing,ready);
+    }
+    // All panels reserve the same borderless header cell (454,1,42,18 from top left).
+    // Reuse scratch only after the panel's own OCR and retries have completed, so
+    // this optional token cannot change batching, field order or panel admission.
+    internal static bool ReadTrinket13(DeviceBuffer image,int width,int height,Geometry geometry,
+        KernelModule kernel,Ocr ocr,DeviceBuffer jobs,DeviceBuffer band,DeviceBuffer scratch,
+        DeviceBuffer images,DeviceBuffer metadata) {
+        var r=geometry.Pixels(new double[]{454,306-1-18,42,18});
+        if(r[0]<0||r[1]<0||r[0]+r[2]>width||r[1]+r[3]>height||
+           r[2] is <5 or >82||r[3] is <5 or >82)return false;
+        jobs.Upload(new[]{r[0],r[1],r[2],r[3],1,0});
+        kernel.Run("prepare_cells",1,Cuda.Ptr(image.Pointer),(ulong)width,(ulong)height,Cuda.Ptr(jobs.Pointer),
+                   1UL,Cuda.Ptr(band.Pointer),Cuda.Ptr(scratch.Pointer),Cuda.Ptr(images.Pointer),Cuda.Ptr(metadata.Pointer));
+        var meta=metadata.Metadata<int>(12);
+        if(meta[0]!=0||ValueGlyphFault("13",meta,0)!=null)return false;
+        var token=ocr.Read(images,meta,new(){(0,meta[2]==0?0:1)}).GetValueOrDefault(0);
+        return token is {Text:"13", Confidence: >=.96 and <=1};
     }
     internal static ReaderFailureEvidence? SourceIdFailureEvidence(
         IReadOnlyList<SourcePanelIdentityMatcher.IdObservation> ids,IReadOnlyList<string> faults) {

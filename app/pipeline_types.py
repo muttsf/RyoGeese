@@ -56,3 +56,4 @@ class View:
     note: str = ''
     auxiliary_hint: str = ''
     movement_hint: str = ''
+    trinket13_ready: bool = False

@@ -100,7 +100,7 @@ internal static class Live
                     EmitRun(new{kind="facts",session,seq=NextSeq(),revision,round,sourceOrdinal=stamp.Ordinal,generation=stamp.Generation,sourceAgeVerified=false,
                         sourceHwnd=(long)capture.Window,sourcePid=gamePid,nativeFrameTicks=stamp.NativeTicks,receivedTicks=stamp.ReceivedTicks,copyQueuedTicks=stamp.CopyQueuedTicks,copyCompleteTicks=copyComplete,qpcTicks=done,qpcFrequency=Stopwatch.Frequency,
                         plannedTicks=planned,wakeTicks=now,receivedAgeMs=age,readMs=result!.milliseconds,latenessMs=Stopwatch.GetElapsedTime(planned,now).TotalMilliseconds,
-                        skippedSlots=0,overrunRounds=overruns,captureArrivals=capture.Arrivals,gpuCopies=capture.Admitted,region=stamp.Region,geometry=globalGeometry,facts=result.facts,timing=result.timing,faults=result.faults,retries=result.retries,memory=mem,
+                        skippedSlots=0,overrunRounds=overruns,captureArrivals=capture.Arrivals,gpuCopies=capture.Admitted,region=stamp.Region,geometry=globalGeometry,facts=result.facts,timing=result.timing,trinket13Ready=result.trinket13Ready,faults=result.faults,retries=result.retries,memory=mem,
                         purpose="VISUAL_FACTS_TEST_NO_RECOMMENDATION_NO_GAME_INPUT"},result.failureEvidence);
                 }
                 if(pendingCrop!=null&&control.Revision==revision)capture.SetRegion(pendingCrop);

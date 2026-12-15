@@ -33,7 +33,7 @@ class Session:
         self.location_pending=True
         self.reader_ending=None
         from visual_backend import qpc_ns
-        self.state=PresentationState(self.template.skills,keymap=keys)
+        self.state=PresentationState(self.template.skills,keymap=keys,clock_ns=qpc_ns)
         self.state.start('QPC_NS_FIFO_NO_DISPLAY_TTL')
         self.source_trial=bundle.get('schema')=='strict_source_trial_profile/1'
         self.reader_binding=bundle['source_reader']['binding'] if self.source_trial else None
@@ -111,6 +111,7 @@ class Session:
             # Do not consume the stream's next item until its receiving stage has room.
             packet,reason,terminal,error,banner=self.backend.view() if self.worker.has_capacity() else (None,'DECISION_QUEUE_BUSY',False,None,'')
             if terminal:
+                self.state.clear_trinket()
                 panel=getattr(self.backend,'panel',None)
                 stopped=getattr(panel,'worker_stopped',None) or {}
                 normal=(reason=='DURATION_COMPLETE' or stopped.get('reason')=='DURATION_COMPLETE') and not error
@@ -154,13 +155,17 @@ class Session:
             return
         self.after=self.root.after(10,self.pulse)
     def admit(self,p):
-        if type(p.get('revision')) is not int or p['revision']<self.required_revision:return
+        if type(p.get('revision')) is not int or p['revision']<self.required_revision:
+            self.state.clear_trinket()
+            return
         source=(p.get('session'),p.get('revision'),p.get('generation'),p.get('sourceOrdinal'))
         source_trial=getattr(self,'source_trial',False)
         if not source_trial:
             if self.native_session is None:self.native_session=p.get('session')
             if type(self.native_session) is not str or p.get('session')!=self.native_session:raise ValueError('VISUAL_SESSION_CHANGED')
-        if source==self.last_source:return
+        if source==self.last_source:
+            self.state.clear_trinket()
+            return
         self.last_source=source
         if not source_trial and self.location_pending and location_ready(p,self.required_revision):
             self.location_pending=False

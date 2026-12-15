@@ -45,7 +45,15 @@ internal sealed unsafe class Ocr:IDisposable
         using var run=new RunOptions();session.RunWithBinding(run,binding);binding.SynchronizeBoundOutputs();
         return Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
-    internal Dictionary<int,ReadToken> Read(DeviceBuffer images,int[] metadata,List<(int cell,int mode)> requested) {
+    internal Dictionary<int,ReadToken> Read(DeviceBuffer images,int[] metadata,List<(int cell,int mode)> requested) =>
+        ReadBatch(images,metadata,requested,byMode:false);
+    // A single cell in two representations. Keep their results separate even
+    // when sorting by aspect ratio changes the order inside the GPU batch.
+    internal (ReadToken native,ReadToken mask) ReadVariants(DeviceBuffer images,int[] metadata,int cell) {
+        var variants=ReadBatch(images,metadata,new(){(cell,1),(cell,2)},byMode:true);
+        return (variants[1],variants[2]);
+    }
+    Dictionary<int,ReadToken> ReadBatch(DeviceBuffer images,int[] metadata,List<(int cell,int mode)> requested,bool byMode) {
         var results=new Dictionary<int,ReadToken>();
         double Ratio((int cell,int mode) x) {int o=x.cell*12+(x.mode==0?5:x.mode==1?7:9);return (double)metadata[o]/metadata[o+1];}
         var ordered=requested.OrderBy(Ratio).ToArray();
@@ -77,7 +85,7 @@ internal sealed unsafe class Ocr:IDisposable
             for(int b=0;b<batch.Length;b++) {
                 if(count[b]<0||count[b]>64)throw new InvalidOperationException("CTC_TOKEN_BOUND");
                 string text=string.Concat(tokenIds.Skip(b*64).Take(count[b]).Select(i=>vocabulary[i]));
-                results[batch[b].cell]=new(text,confidence[b],"GPU_ONNX_CTC");
+                results[byMode?batch[b].mode:batch[b].cell]=new(text,confidence[b],"GPU_ONNX_CTC");
             }
         }
         return results;

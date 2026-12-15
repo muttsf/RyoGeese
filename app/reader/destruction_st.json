@@ -1,0 +1,527 @@
+{
+  "schema": "destruction-visual/1",
+  "spec": 267,
+  "version": 1217,
+  "cells": [
+    {
+      "key": "spec",
+      "rect": [
+        165,
+        2,
+        44,
+        21
+      ],
+      "kind": "identity"
+    },
+    {
+      "key": "version",
+      "rect": [
+        513,
+        2,
+        51,
+        21
+      ],
+      "kind": "identity"
+    },
+    {
+      "key": "zero_reference",
+      "rect": [
+        302,
+        2,
+        31,
+        21
+      ],
+      "kind": "reference"
+    },
+    {
+      "key": "soul_fire.available",
+      "rect": [
+        80,
+        56,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "soul_fire.cooldown",
+      "rect": [
+        112,
+        56,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "conflagrate.available",
+      "rect": [
+        80,
+        85,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "conflagrate.cooldown",
+      "rect": [
+        112,
+        85,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "chaos_bolt.available",
+      "rect": [
+        80,
+        114,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "chaos_bolt.cooldown",
+      "rect": [
+        112,
+        114,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "summon_infernal.available",
+      "rect": [
+        80,
+        143,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "summon_infernal.cooldown",
+      "rect": [
+        112,
+        143,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "malevolence.available",
+      "rect": [
+        80,
+        172,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "malevolence.cooldown",
+      "rect": [
+        112,
+        172,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "shadowburn.available",
+      "rect": [
+        80,
+        201,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "shadowburn.cooldown",
+      "rect": [
+        112,
+        201,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "wither.available",
+      "rect": [
+        80,
+        230,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "wither.cooldown",
+      "rect": [
+        112,
+        230,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "immolate.available",
+      "rect": [
+        80,
+        259,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "immolate.cooldown",
+      "rect": [
+        112,
+        259,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "ruination.available",
+      "rect": [
+        234,
+        56,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "ruination.cooldown",
+      "rect": [
+        266,
+        56,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "cataclysm.available",
+      "rect": [
+        234,
+        85,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "cataclysm.cooldown",
+      "rect": [
+        266,
+        85,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "infernal_bolt.available",
+      "rect": [
+        234,
+        114,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "infernal_bolt.cooldown",
+      "rect": [
+        266,
+        114,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "incinerate.available",
+      "rect": [
+        234,
+        143,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "incinerate.cooldown",
+      "rect": [
+        266,
+        143,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "player.casting",
+      "rect": [
+        234,
+        172,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "player.cast_kind",
+      "rect": [
+        266,
+        172,
+        41,
+        24
+      ],
+      "kind": "number"
+    },
+    {
+      "key": "conflagrate.charges",
+      "rect": [
+        234,
+        201,
+        29,
+        24
+      ],
+      "kind": "charges"
+    },
+    {
+      "key": "buff.backdraft.stack",
+      "rect": [
+        266,
+        201,
+        41,
+        24
+      ],
+      "kind": "stacks"
+    },
+    {
+      "key": "shadowburn.charges",
+      "rect": [
+        234,
+        230,
+        29,
+        24
+      ],
+      "kind": "charges"
+    },
+    {
+      "key": "buff.fiendish_cruelty.remains",
+      "rect": [
+        266,
+        230,
+        41,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "target.health.pct",
+      "rect": [
+        392,
+        56,
+        46,
+        24
+      ],
+      "kind": "number"
+    },
+    {
+      "key": "player.moving",
+      "rect": [
+        392,
+        85,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "player.channel_kind",
+      "rect": [
+        392,
+        114,
+        46,
+        24
+      ],
+      "kind": "number"
+    },
+    {
+      "key": "player.cast.remains",
+      "rect": [
+        392,
+        143,
+        46,
+        24
+      ],
+      "kind": "ms"
+    },
+    {
+      "key": "player.channel.remains",
+      "rect": [
+        392,
+        172,
+        46,
+        24
+      ],
+      "kind": "ms"
+    },
+    {
+      "key": "gcd.max",
+      "rect": [
+        392,
+        201,
+        46,
+        24
+      ],
+      "kind": "ms"
+    },
+    {
+      "key": "gcd.remains",
+      "rect": [
+        392,
+        230,
+        46,
+        24
+      ],
+      "kind": "ms"
+    },
+    {
+      "key": "soul_shards",
+      "rect": [
+        392,
+        259,
+        46,
+        24
+      ],
+      "kind": "number"
+    },
+    {
+      "key": "buff.malevolence.remains",
+      "rect": [
+        523,
+        56,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "dot.wither.remains",
+      "rect": [
+        523,
+        85,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "target.attackable",
+      "rect": [
+        523,
+        114,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "dot.immolate.remains",
+      "rect": [
+        523,
+        143,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "buff.ritual_of_overlord.remains",
+      "rect": [
+        523,
+        172,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "buff.ritual_of_mother.remains",
+      "rect": [
+        523,
+        201,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "buff.ritual_of_pit_lord.remains",
+      "rect": [
+        523,
+        230,
+        46,
+        24
+      ],
+      "kind": "seconds"
+    },
+    {
+      "key": "buff.demonic_art.up",
+      "rect": [
+        523,
+        259,
+        46,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "player.channeling",
+      "rect": [
+        234,
+        259,
+        29,
+        24
+      ],
+      "kind": "bit"
+    },
+    {
+      "key": "soul_shards.max",
+      "rect": [
+        266,
+        259,
+        41,
+        24
+      ],
+      "kind": "number"
+    },
+    {
+      "key": "player.input_context",
+      "rect": [
+        356,
+        0,
+        44,
+        26
+      ],
+      "kind": "number"
+    }
+  ]
+}

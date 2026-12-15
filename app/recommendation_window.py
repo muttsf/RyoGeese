@@ -35,6 +35,11 @@ def _paint_emphasis(window):
     else:
         window.movement_label.grid_remove()
     compact = caption or ' · '.join(filter(None,(movement,auxiliary)))
+    if getattr(window, 'trinket_visible', False) and not window.delayed:
+        window.trinket_badge.place(x=1,y=1,anchor='nw')
+        compact = ' · '.join(filter(None, ('主动', compact)))
+    elif hasattr(window, 'trinket_badge'):
+        window.trinket_badge.place_forget()
     for badge, text in zip(window.hint_labels,(caption,compact)):
         if text:
             highlight = urgent and not caption
@@ -124,6 +129,11 @@ class RecommendationWindow:
         for widget in (header,self.spec_label,self.auxiliary_label,main,self.icon,current,self.skill,self.key):
             widget.bind('<ButtonPress-1>',self._drag_start)
             widget.bind('<B1-Motion>',self._drag_move)
+        self.trinket_visible=False
+        self.trinket_badge=tk.Label(self.icon,text='主动',bg='#8af0c3',fg='#151222',bd=0,padx=4,pady=1,
+                                    font=('Microsoft YaHei UI',-16,'bold'))
+        self.trinket_badge.bind('<ButtonPress-1>',self._drag_start)
+        self.trinket_badge.bind('<B1-Motion>',self._drag_move)
         self.mini=tk.Frame(root,bg=BG)
         self.mini_key=tk.Label(self.mini,text='',font=self.mini_font,bg=BG,fg=FG)
         self.hint_labels = [tk.Label(parent,bg=BG,fg=SINGLE_BOLT,bd=0,padx=3,pady=0,
@@ -139,7 +149,12 @@ class RecommendationWindow:
         root.bind('<Alt-F4>',lambda event:self.close())
         self.menu=tk.Menu(root,tearoff=0)
         self.menu.add_command(label='返回标准',command=lambda:self.set_mode('standard'))
+        self.menu.add_command(label='复制主动饰品宏  /use 13',command=self.copy_trinket_macro)
         self.menu.add_command(label='停止并关闭',command=self.close)
+        self.trinket_menu=tk.Menu(root,tearoff=0)
+        self.trinket_menu.add_command(label='复制主动饰品宏  /use 13',command=self.copy_trinket_macro)
+        for widget in (self.icon,self.hint_labels[0],self.trinket_badge):
+            widget.bind('<Button-3>',lambda e:self.trinket_menu.tk_popup(e.x_root,e.y_root))
         for widget in (self.mini,self.mini_key,self.hint_labels[1]):
             widget.bind('<Double-Button-1>',lambda event:self.set_mode('standard'))
             widget.bind('<Button-3>',lambda e:self.menu.tk_popup(e.x_root,e.y_root))
@@ -150,6 +165,13 @@ class RecommendationWindow:
             from overlay_scale import OverlayScale
             self.sizing=OverlayScale(self,size_file)
         self.render(state.view())
+
+    def copy_trinket_macro(self):
+        try:
+            self.root.clipboard_clear()
+            self.root.clipboard_append('#showtooltip 13\n/use 13')
+        except tk.TclError:
+            self.runtime_status.set('剪贴板正忙，请再点一次。')
 
     def _drag_start(self,event):
         self.drag=(event.x_root-self.root.winfo_x(),event.y_root-self.root.winfo_y())
@@ -199,7 +221,10 @@ class RecommendationWindow:
         auxiliary=getattr(view,'auxiliary_hint','')
         movement=getattr(view,'movement_hint','')
         urgent=bool(movement and view.skill_name=='平砍等怒气')
-        if (hint,auxiliary,movement,urgent)!=(self.single_bolt_hint,self.auxiliary_hint,self.movement_hint,self.movement_urgent):
+        trinket=bool(getattr(view,'trinket13_ready',False) is True and view.skill and
+                     view.requested_mode=='auto' and view.applied_mode=='auto' and not view.pending_control and not view.stopped)
+        if (trinket,hint,auxiliary,movement,urgent)!=(self.trinket_visible,self.single_bolt_hint,self.auxiliary_hint,self.movement_hint,self.movement_urgent):
+            self.trinket_visible=trinket
             self.movement_hint=movement
             self.movement_urgent=urgent
             self.single_bolt_hint=hint
@@ -241,7 +266,7 @@ class RecommendationWindow:
                 size-=1;face.configure(size=size)
             self.last_mini_text=text
         if self.mode=='mini':
-            width=max(104,face.measure(text)+16,self.hint_labels[1].winfo_reqwidth() if auxiliary or movement else 0)
+            width=max(104,face.measure(text)+16,self.hint_labels[1].winfo_reqwidth() if auxiliary or movement or trinket else 0)
             height=max(88,face.metrics('linespace')+self.mini_hint_height+6)
             if self.root.winfo_width()!=width or self.root.winfo_height()!=height:self.root.geometry(f'{width}x{height}')
         else:

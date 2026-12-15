@@ -62,6 +62,10 @@ internal static class Launcher {
             var start=new ProcessStartInfo(python,"-E -s -B \""+entry+"\"");
             start.WorkingDirectory=root;start.UseShellExecute=false;start.CreateNoWindow=true;
             start.WindowStyle=ProcessWindowStyle.Hidden;
+            // A shortcut can select a setup page only. Never start capture or enable controls.
+            if(args.Length==1 && (args[0]=="--warlock" || args[0]=="--vengeance" || args[0]=="--evoker" || args[0]=="--classes"))
+                start.EnvironmentVariables["RYOGEESE_PAGE"]=args[0].Substring(2);
+            else start.EnvironmentVariables.Remove("RYOGEESE_PAGE");
             using(var process=Process.Start(start)) { if(process==null)throw new IOException("启动未成功，请重新打开软件。"); }
             return 0;
         } catch(Exception error) {

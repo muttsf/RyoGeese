@@ -1,4 +1,5 @@
 """Compact equal setup cards; dialogs edit data, DesktopApp retains the rules."""
+import os
 import tkinter as tk
 from tkinter import ttk
 from setup_dialogs import SimcDialog,KeyMappingDialog,unlearned_key_skills
@@ -63,6 +64,10 @@ class MainWindow:
         self.template_var=tk.StringVar(value=self._picker_label(self.template))
         options = tuple(self._picker_label(t) for t in AVAILABLE)
         policy = getattr(owner,'policy',{})
+        page = os.environ.get('RYOGEESE_PAGE','')
+        if page in ('vengeance','warlock','evoker','classes'):
+            policy = dict(policy, vengeanceDefault=page=='vengeance', warlockDefault=page=='warlock',
+                          augmentationDefault=page=='evoker')
         self.spec_openers = {}
         if policy.get('havocTest'):
             self.spec_openers['浩劫'] = self.open_havoc
@@ -71,6 +76,15 @@ class MainWindow:
             self.spec_openers['湮灭'] = lambda: self.open_augmentation('devastation')
             if policy.get('augmentationDefault'):
                 root.after_idle(self.open_augmentation)
+        if policy.get('vengeanceTest'):
+            self.spec_openers['复仇'] = self.open_vengeance
+            if policy.get('vengeanceDefault'):
+                root.after_idle(self.open_vengeance)
+        if policy.get('warlockSingleTest'):
+            self.spec_openers['毁灭'] = lambda: self.open_warlock('destruction')
+            self.spec_openers['痛苦'] = lambda: self.open_warlock('affliction')
+            if policy.get('warlockDefault') and not (policy.get('vengeanceDefault') or policy.get('augmentationDefault')):
+                root.after_idle(self.spec_openers['毁灭'])
         options += tuple(self.spec_openers)
         self.template_picker=ttk.Combobox(header,textvariable=self.template_var,values=options,state='readonly',width=9)
         self.template_picker.grid(row=0,column=1,padx=(8,8));self.template_picker.bind('<<ComboboxSelected>>',self._template_changed)
@@ -104,6 +118,14 @@ class MainWindow:
     def open_augmentation(self, spec="augmentation"):
         from augmentation.window import Window
         self.augmentation = Window(self.root, spec)
+
+    def open_warlock(self, spec):
+        from warlock_st.window import Window
+        self.warlock = Window(self.root, spec, self.open_warlock)
+
+    def open_vengeance(self):
+        from vengeance.window import Window
+        self.vengeance = Window(self.root)
 
     def open_havoc(self):
         from havoc.window import Window

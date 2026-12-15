@@ -34,6 +34,37 @@ internal static class OfflineChecks
         Check(!Candidate("A5_value",0,two,two with{Text="58"}));Check(!Candidate("A5_value",0,two,two with{Confidence=.9}));
         meta[2]=1;Check(!Candidate("A5_value",0,two,two));Check(Candidate("A5_value",1,two,two));
         Check(Reader.Parse("A5.display",two).Item1=="unknown");Check(Reader.Parse("A5.display",two with{Confidence=.99}).Item2 is int c&&c==53);
+        var furyMeta=new int[24];furyMeta[15]=3;
+        var first=new ReadToken("116",.89402,"test");
+        var high=first with{Confidence=.97};
+        bool Eligible(ReadToken t)=>HavocReader.FuryRetryCandidate(t,furyMeta,12);
+        Check(Eligible(first));
+        foreach(var value in new[]{"100","113","114","118","120","199","200"})
+            Check(Eligible(first with{Text=value}));
+        foreach(var value in new[]{"","0","11","016","201","1160","11O","-16","1 6","116\n","116s","OK"})
+            Check(!Eligible(first with{Text=value}));
+        foreach(var score in new[]{-.1,.79,.94,1.0,1.1,double.NaN,double.PositiveInfinity})
+            Check(!Eligible(first with{Confidence=score}));
+        foreach(int field in new[]{0,1,2,4}){furyMeta[12+field]=1;Check(!Eligible(first));furyMeta[12+field]=0;}
+        foreach(int count in new[]{0,1,2,4}){furyMeta[15]=count;Check(!Eligible(first));}furyMeta[15]=3;
+        Check(!HavocReader.FuryRetryCandidate(first,furyMeta,0));
+        Check(HavocReader.ConfirmFury(first,high,first)==high);
+        Check(HavocReader.ConfirmFury(first,first,high)==high);
+        Check(HavocReader.ConfirmFury(first,first,first)==null);
+        var weakMask=first with{Text="'15",Confidence=.42};
+        Check(HavocReader.ConfirmFury(first,high,weakMask)==high);
+        Check(HavocReader.ConfirmFury(first,first,weakMask)==null);
+        Check(HavocReader.ConfirmFury(first,high,weakMask with{Confidence=.80})==null);
+        foreach(var conflict in new[]{"","   "," 114 ","113","16","118?"})
+            Check(HavocReader.ConfirmFury(first,high,weakMask with{Text=conflict})==null);
+        foreach(string other in new[]{"114","118","16","1?6",""}) {
+            Check(HavocReader.ConfirmFury(first,high,first with{Text=other})==null);
+            Check(HavocReader.ConfirmFury(first,high with{Text=other},high)==null);
+        }
+        foreach(double score in new[]{-.01,1.1,double.NaN,double.PositiveInfinity}) {
+            Check(HavocReader.ConfirmFury(first,high,high with{Confidence=score})==null);
+            Check(HavocReader.ConfirmFury(first,high with{Confidence=score},high)==null);
+        }
         Live.Emit(new{kind="OFFLINE_RETRY_GUARDS",passed,syntheticTokens=true,gameCapture=false});
     }
     internal static void Zero(string root,TextureBridge bridge,KernelModule kernels) {

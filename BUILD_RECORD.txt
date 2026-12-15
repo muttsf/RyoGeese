@@ -78,3 +78,12 @@ The Evoker dummy trials used zero set pieces. Combat in organized groups was not
 Devastation prioritizes a safe second flight over starting a new Disintegrate near expiry.
 The timing adjustment was replayed offline against recorded frames. Damage to nearby targets
 precludes an isolated single-target DPS claim. See the release for file digests.
+
+0.1.0-beta.8, 2026-12-15
+Windows x64. Visual sampling remains at 500 ms. The paired addon is Dash
+1.52-DHT-dev.28, distributed separately as RyoGeese-Dash-dev28.zip.
+Added single-target recommendations for Vengeance, Affliction and Destruction.
+The Vengeance candidate passed a single-target dummy test with Annihilator.
+The reader confirmed 116 Fury twice using multiple views of each sampled frame.
+Affliction and Destruction still require in-game testing.
+All eight specializations can show a slot 13 reminder in the standard recommendation window.

@@ -15,7 +15,8 @@ from .frame import SCHEMA
 class Session:
     def __init__(self, *, spec="havoc"):
         schema = {"havoc": SCHEMA, "augmentation": "augmentation-visual/1",
-                  "devastation": "flameshaper-visual/1"}[spec]
+                  "affliction": "affliction-visual/1", "destruction": "destruction-visual/1",
+                  "vengeance": "vengeance-visual/1", "devastation": "flameshaper-visual/1"}[spec]
         binding = {spec + "Layout": schema}
         parent = CACHE_ROOT/spec
         parent.mkdir(parents=True,exist_ok=True)
